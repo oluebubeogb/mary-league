@@ -1,0 +1,330 @@
+import {
+  pgTable, pgEnum, uuid, text, integer, boolean, timestamp, jsonb, numeric, uniqueIndex, index, primaryKey,
+} from "drizzle-orm/pg-core";
+
+export const unitLevel = pgEnum("unit_level", ["national", "province", "diocese", "deanery", "parish", "station"]);
+export const userStatus = pgEnum("user_status", ["pending", "verified", "suspended"]);
+export const membershipStatus = pgEnum("membership_status", ["pending", "approved", "rejected"]);
+export const contentStatus = pgEnum("content_status", ["checking", "visible", "held", "removed"]);
+export const photoStatus = pgEnum("photo_status", ["processing", "pending", "published", "rejected"]);
+export const audioStatus = pgEnum("audio_status", ["processing", "pending", "approved", "rejected"]);
+export const carerRole = pgEnum("carer_role", ["chaplain", "matron"]);
+
+const id = () => uuid("id").primaryKey().defaultRandom();
+const created = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+
+export const units = pgTable("units", {
+  id: id(),
+  level: unitLevel("level").notNull(),
+  name: text("name").notNull(),
+  shortName: text("short_name"),
+  slug: text("slug").notNull(),
+  parentId: uuid("parent_id"),
+  /** Materialised path of ids: "/<root>/<province>/<self>/" */
+  path: text("path").notNull(),
+  depth: integer("depth").notNull().default(0),
+  patron: text("patron"),
+  tagline: text("tagline"),
+  cathedral: text("cathedral"),
+  coverImage: text("cover_image"),
+  status: text("status").notNull().default("active"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdBy: uuid("created_by"),
+  createdAt: created(),
+}, (t) => [
+  uniqueIndex("units_parent_slug").on(t.parentId, t.slug),
+  index("units_path").on(t.path),
+]);
+
+export const slugRedirects = pgTable("slug_redirects", {
+  id: id(),
+  fromPath: text("from_path").notNull().unique(),
+  unitId: uuid("unit_id").notNull(),
+  createdAt: created(),
+});
+
+export const users = pgTable("users", {
+  id: id(),
+  username: text("username").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  displayName: text("display_name").notNull(),
+  birthYear: integer("birth_year"),
+  email: text("email"),
+  phone: text("phone"),
+  status: userStatus("status").notNull().default("pending"),
+  isSuperAdmin: boolean("is_super_admin").notNull().default(false),
+  createdAt: created(),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+});
+
+export const sessions = pgTable("sessions", {
+  id: text("id").primaryKey(), // sha256 of the cookie token
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: created(),
+});
+
+export const memberships = pgTable("memberships", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  unitId: uuid("unit_id").notNull().references(() => units.id, { onDelete: "cascade" }),
+  isPrimary: boolean("is_primary").notNull().default(false),
+  status: membershipStatus("status").notNull().default("pending"),
+  /** When the parish isn't listed yet she types its name; request sits with the diocese. */
+  requestedParishName: text("requested_parish_name"),
+  note: text("note"),
+  approverUnitId: uuid("approver_unit_id"),
+  escalatedAt: timestamp("escalated_at", { withTimezone: true }),
+  approvedBy: uuid("approved_by"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  createdAt: created(),
+}, (t) => [uniqueIndex("memberships_user_unit").on(t.userId, t.unitId)]);
+
+export const unitAdmins = pgTable("unit_admins", {
+  unitId: uuid("unit_id").notNull().references(() => units.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  appointedBy: uuid("appointed_by"),
+  appointedAt: created(),
+}, (t) => [primaryKey({ columns: [t.unitId, t.userId] })]);
+
+export type Visibility = "public" | "members" | "admins";
+export const carers = pgTable("carers", {
+  id: id(),
+  unitId: uuid("unit_id").notNull().references(() => units.id, { onDelete: "cascade" }),
+  role: carerRole("role").notNull(),
+  title: text("title"),
+  name: text("name").notNull(),
+  photo: text("photo"),
+  phone: text("phone"),
+  email: text("email"),
+  note: text("note"),
+  visibility: jsonb("visibility").$type<{ phone: Visibility; email: Visibility; note: Visibility }>()
+    .notNull().default({ phone: "members", email: "members", note: "public" }),
+  linkedUserId: uuid("linked_user_id"),
+  createdAt: created(),
+});
+
+export const pages = pgTable("pages", {
+  id: id(),
+  unitId: uuid("unit_id").notNull().references(() => units.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(), // about | history | patron
+  locale: text("locale").notNull().default("en"),
+  title: text("title").notNull(),
+  body: text("body").notNull().default(""),
+  image: text("image"),
+  updatedBy: uuid("updated_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("pages_unit_kind_locale").on(t.unitId, t.kind, t.locale)]);
+
+export const interests = pgTable("interests", {
+  id: id(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  summary: text("summary").notNull().default(""),
+  body: text("body").notNull().default(""),
+  icon: text("icon"),
+  coverImage: text("cover_image"),
+  enabled: boolean("enabled").notNull().default(true),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: created(),
+});
+
+export const interestResources = pgTable("interest_resources", {
+  id: id(),
+  interestId: uuid("interest_id").notNull().references(() => interests.id, { onDelete: "cascade" }),
+  unitId: uuid("unit_id").references(() => units.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  url: text("url"),
+  description: text("description"),
+  createdBy: uuid("created_by"),
+  createdAt: created(),
+});
+
+export const posts = pgTable("posts", {
+  id: id(),
+  unitId: uuid("unit_id").notNull().references(() => units.id, { onDelete: "cascade" }),
+  authorId: uuid("author_id"),
+  kind: text("kind").notNull().default("news"), // news | announcement
+  title: text("title").notNull(),
+  body: text("body").notNull().default(""),
+  coverImage: text("cover_image"),
+  cascadeDown: boolean("cascade_down").notNull().default(false),
+  interestId: uuid("interest_id"),
+  status: text("status").notNull().default("published"), // published | draft
+  publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("posts_unit").on(t.unitId, t.publishedAt)]);
+
+export const events = pgTable("events", {
+  id: id(),
+  unitId: uuid("unit_id").notNull().references(() => units.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  venue: text("venue"),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  allDay: boolean("all_day").notNull().default(false),
+  isFeast: boolean("is_feast").notNull().default(false),
+  cascadeDown: boolean("cascade_down").notNull().default(false),
+  interestId: uuid("interest_id"),
+  createdBy: uuid("created_by"),
+  createdAt: created(),
+}, (t) => [index("events_unit").on(t.unitId, t.startsAt)]);
+
+export const albums = pgTable("albums", {
+  id: id(),
+  unitId: uuid("unit_id").notNull().references(() => units.id, { onDelete: "cascade" }),
+  eventId: uuid("event_id"),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  coverPhotoId: uuid("cover_photo_id"),
+  createdBy: uuid("created_by"),
+  createdAt: created(),
+});
+
+export const photos = pgTable("photos", {
+  id: id(),
+  albumId: uuid("album_id").notNull().references(() => albums.id, { onDelete: "cascade" }),
+  unitId: uuid("unit_id").notNull(),
+  /** Storage key prefix; variants live at `${key}-{sm,md,lg}.webp` */
+  key: text("key").notNull(),
+  width: integer("width"),
+  height: integer("height"),
+  blurDataUrl: text("blur_data_url"),
+  altText: text("alt_text").notNull().default(""),
+  altTextIsAi: boolean("alt_text_is_ai").notNull().default(false),
+  caption: text("caption").notNull().default(""),
+  consentConfirmed: boolean("consent_confirmed").notNull().default(false),
+  status: photoStatus("status").notNull().default("processing"),
+  uploadedBy: uuid("uploaded_by"),
+  reviewedBy: uuid("reviewed_by"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: created(),
+}, (t) => [index("photos_album").on(t.albumId)]);
+
+export const comments = pgTable("comments", {
+  id: id(),
+  targetType: text("target_type").notNull(), // post | event | album
+  targetId: uuid("target_id").notNull(),
+  unitId: uuid("unit_id").notNull(),
+  authorId: uuid("author_id").notNull(),
+  body: text("body").notNull(),
+  status: contentStatus("status").notNull().default("checking"),
+  flags: jsonb("flags").$type<string[]>().notNull().default([]),
+  reportCount: integer("report_count").notNull().default(0),
+  createdAt: created(),
+}, (t) => [index("comments_target").on(t.targetType, t.targetId)]);
+
+export const prayerRequests = pgTable("prayer_requests", {
+  id: id(),
+  unitId: uuid("unit_id").notNull().references(() => units.id, { onDelete: "cascade" }),
+  authorId: uuid("author_id").notNull(),
+  body: text("body").notNull(),
+  visibility: text("visibility").notNull().default("unit"), // unit | diocese | national
+  /** The unit whose page (and pages between it and unitId) can show this request. */
+  scopeUnitId: uuid("scope_unit_id").notNull(),
+  anonymous: boolean("anonymous").notNull().default(false),
+  status: contentStatus("status").notNull().default("checking"),
+  flags: jsonb("flags").$type<string[]>().notNull().default([]),
+  wellbeingFlag: boolean("wellbeing_flag").notNull().default(false),
+  prayedCount: integer("prayed_count").notNull().default(0),
+  reportCount: integer("report_count").notNull().default(0),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: created(),
+});
+
+export const prayedMarks = pgTable("prayed_marks", {
+  requestId: uuid("request_id").notNull().references(() => prayerRequests.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull(),
+  createdAt: created(),
+}, (t) => [primaryKey({ columns: [t.requestId, t.userId] })]);
+
+export const reports = pgTable("reports", {
+  id: id(),
+  targetType: text("target_type").notNull(),
+  targetId: uuid("target_id").notNull(),
+  reporterId: uuid("reporter_id").notNull(),
+  reason: text("reason"),
+  resolved: boolean("resolved").notNull().default(false),
+  createdAt: created(),
+}, (t) => [uniqueIndex("reports_once").on(t.targetType, t.targetId, t.reporterId)]);
+
+export const rosaryTexts = pgTable("rosary_texts", {
+  id: id(),
+  language: text("language").notNull(), // en | ig | yo | ha
+  prayerKey: text("prayer_key").notNull(),
+  title: text("title").notNull(),
+  text: text("text").notNull(),
+  meditation: text("meditation"),
+  source: text("source"),
+  isDraft: boolean("is_draft").notNull().default(true),
+  version: integer("version").notNull().default(1),
+  editedBy: uuid("edited_by"),
+  createdAt: created(),
+}, (t) => [uniqueIndex("rosary_texts_version").on(t.language, t.prayerKey, t.version)]);
+
+export const rosaryAudio = pgTable("rosary_audio", {
+  id: id(),
+  language: text("language").notNull(),
+  prayerKey: text("prayer_key").notNull(),
+  voiceUserId: uuid("voice_user_id"),
+  voiceCredit: text("voice_credit"),
+  key: text("key").notNull(), // storage key prefix; `${key}.m4a` and `${key}.ogg`
+  durationSec: numeric("duration_sec"),
+  source: text("source").notNull().default("human"), // human | tts
+  status: audioStatus("status").notNull().default("processing"),
+  reviewedBy: uuid("reviewed_by"),
+  createdAt: created(),
+});
+
+export const siteSettings = pgTable("site_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedBy: uuid("updated_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const auditLog = pgTable("audit_log", {
+  id: id(),
+  actorId: uuid("actor_id"),
+  unitId: uuid("unit_id"),
+  action: text("action").notNull(),
+  targetType: text("target_type"),
+  targetId: text("target_id"),
+  before: jsonb("before"),
+  after: jsonb("after"),
+  createdAt: created(),
+}, (t) => [index("audit_created").on(t.createdAt)]);
+
+export const aiJobs = pgTable("ai_jobs", {
+  id: id(),
+  kind: text("kind").notNull(), // tts | translate | alt_text | moderation
+  model: text("model"),
+  inputRef: text("input_ref"),
+  inputHash: text("input_hash"),
+  input: jsonb("input"),
+  output: jsonb("output"),
+  costUsd: numeric("cost_usd").notNull().default("0"),
+  status: text("status").notNull().default("queued"), // queued | running | done | failed | skipped
+  error: text("error"),
+  requestedBy: uuid("requested_by"),
+  createdAt: created(),
+}, (t) => [index("ai_jobs_hash").on(t.kind, t.inputHash)]);
+
+export const notifications = pgTable("notifications", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  title: text("title").notNull(),
+  body: text("body"),
+  link: text("link"),
+  readAt: timestamp("read_at", { withTimezone: true }),
+  createdAt: created(),
+}, (t) => [index("notifications_user").on(t.userId, t.createdAt)]);
+
+export type Unit = typeof units.$inferSelect;
+export type User = typeof users.$inferSelect;
+export type Membership = typeof memberships.$inferSelect;
+export type Post = typeof posts.$inferSelect;
+export type Event = typeof events.$inferSelect;
+export type Carer = typeof carers.$inferSelect;

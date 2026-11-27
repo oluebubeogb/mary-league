@@ -1,0 +1,58 @@
+import { NextRequest } from "next/server";
+import { getObject } from "@/lib/storage";
+import { db, schema } from "@/db";
+import { eq } from "drizzle-orm";
+import { getViewer } from "@/lib/auth";
+import { canManageUnit } from "@/lib/permissions";
+import { getUnit, getRoot } from "@/lib/units";
+
+/** Serves media from S3/MinIO or disk. Unpublished photos and unapproved audio are admin-only. */
+export async function GET(req: NextRequest, { params }: { params: Promise<{ key: string[] }> }) {
+  const { key: parts } = await params;
+  const key = parts.map(decodeURIComponent).join("/");
+  if (key.includes("..")) return new Response("Bad key", { status: 400 });
+  let isPublic = true;
+  if (key.startsWith("photos/")) {
+    const base = key.replace(/-(sm|md|lg)\.webp$/, "");
+    const [p] = await db.select().from(schema.photos).where(eq(schema.photos.key, base));
+    if (!p) return new Response("Not found", { status: 404 });
+    if (p.status !== "published") {
+      isPublic = false;
+      const v = await getViewer(); const u = await getUnit(p.unitId);
+      if (!(v && u && (canManageUnit(v, u) || p.uploadedBy === v.id))) return new Response("Not found", { status: 404 });
+    }
+  } else if (key.startsWith("audio/")) {
+    const base = key.replace(/\.(m4a|ogg)$/, "");
+    const [a] = await db.select().from(schema.rosaryAudio).where(eq(schema.rosaryAudio.key, base));
+    if (!a || key.endsWith(".orig")) return new Response("Not found", { status: 404 });
+    if (a.status !== "approved") {
+      isPublic = false;
+      const v = await getViewer(); const root = await getRoot();
+      if (!(v && (canManageUnit(v, root) || a.voiceUserId === v.id))) return new Response("Not found", { status: 404 });
+    }
+  } else if (key.startsWith("orig/")) {
+    return new Response("Not found", { status: 404 });
+  }
+  const obj = await getObject(key);
+  if (!obj) return new Response("Not found", { status: 404 });
+  const total = obj.body.length;
+  const headers: Record<string, string> = {
+    "Content-Type": obj.contentType,
+    "Cache-Control": isPublic ? "public, max-age=2592000, immutable" : "private, no-store",
+    "Accept-Ranges": "bytes",
+    "X-Content-Type-Options": "nosniff",
+  };
+  // Range support for audio scrubbing (iOS Safari needs it).
+  const range = req.headers.get("range");
+  if (range) {
+    const m = /bytes=(\d*)-(\d*)/.exec(range);
+    if (m) {
+      const start = m[1] ? Number(m[1]) : 0;
+      const end = m[2] ? Math.min(Number(m[2]), total - 1) : total - 1;
+      if (start <= end && start < total) {
+        return new Response(new Uint8Array(obj.body.subarray(start, end + 1)), { status: 206, headers: { ...headers, "Content-Range": `bytes ${start}-${end}/${total}`, "Content-Length": String(end - start + 1) } });
+      }
+    }
+  }
+  return new Response(new Uint8Array(obj.body), { headers: { ...headers, "Content-Length": String(total) } });
+}

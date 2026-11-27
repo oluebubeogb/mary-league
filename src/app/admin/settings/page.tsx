@@ -1,0 +1,65 @@
+import { redirect } from "next/navigation";
+import { getViewer } from "@/lib/auth";
+import { getSettings } from "@/lib/settings";
+import { ActionForm } from "@/components/ActionForm";
+import { ImageField } from "@/components/fields";
+import { saveSettingsAction, recordBackupAction } from "@/app/actions/admin";
+import { mediaUrl } from "@/lib/storage";
+import { LANGUAGES } from "@/lib/rosary";
+import { aiConfigured } from "@/lib/ai";
+import { fmtDate } from "@/lib/format";
+
+export default async function SettingsPage() {
+  const v = (await getViewer())!;
+  if (!v.isSuperAdmin) redirect("/admin");
+  const s = await getSettings();
+  const T = (k: keyof typeof s, label: string, long = false) => (
+    <div className={long ? "sm:col-span-2" : ""}><label className="label" htmlFor={`s-${k}`}>{label}</label>
+      {long ? <textarea id={`s-${k}`} name={k} defaultValue={String(s[k] ?? "")} rows={2} className="input" /> : <input id={`s-${k}`} name={k} defaultValue={String(s[k] ?? "")} className="input" />}</div>
+  );
+  return (
+    <div className="max-w-3xl space-y-8">
+      <h1 className="section-title">Site settings</h1>
+      <section className="card p-5">
+        <h2 className="font-serif text-xl font-semibold">Name, home page and default image</h2>
+        <ActionForm action={saveSettingsAction} className="mt-3 grid gap-3 sm:grid-cols-2">
+          {T("siteName", "Site name")}{T("shortName", "Short name")}
+          {T("heroTitle", "Home heading")}{T("motto", "Motto")}
+          {T("heroSubtitle", "Home welcome line", true)}{T("tagline", "Tagline (search engines)", true)}{T("footerText", "Footer text", true)}
+          <ImageField name="heroImage" label="Default hero image (used where a unit has no cover)" current={s.heroImage.startsWith("/") ? s.heroImage : mediaUrl(s.heroImage)} />
+          <div>{T("heroCredit", "Image credit")}<label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" name="resetHero" /> Reset to Sassoferrato, The Virgin in Prayer</label></div>
+        </ActionForm>
+      </section>
+      <section className="card p-5">
+        <h2 className="font-serif text-xl font-semibold">Moderation</h2>
+        <ActionForm action={saveSettingsAction} className="mt-3 space-y-3">
+          <input type="hidden" name="_flags" value="1" />
+          <label className="flex items-start gap-2"><input type="checkbox" name="strictModeration" defaultChecked={s.strictModeration} className="mt-1.5" /> <span>Strict mode: if the AI check is unavailable, hold comments and prayer requests for an admin</span></label>
+          <label className="flex items-start gap-2"><input type="checkbox" name="prayerWallPublic" defaultChecked={s.prayerWallPublic} className="mt-1.5" /> <span>Show prayer requests to visitors who are not signed in</span></label>
+          <div><label className="label" htmlFor="bw">Blocked words (one per line): posts with these are held</label><textarea id="bw" name="blockedWords" rows={5} defaultValue={s.blockedWords.join("\n")} className="input font-mono text-sm" /></div>
+          <div><label className="label" htmlFor="ww">Wellbeing words: posts are held and the chaplain/matron alerted</label><textarea id="ww" name="wellbeingWords" rows={5} defaultValue={s.wellbeingWords.join("\n")} className="input font-mono text-sm" /></div>
+        </ActionForm>
+      </section>
+      <section className="card p-5">
+        <h2 className="font-serif text-xl font-semibold">AI (Replicate)</h2>
+        <p className="text-sm muted">{aiConfigured() ? "REPLICATE_API_TOKEN is set." : "No REPLICATE_API_TOKEN: AI features are off and the site works without them."} AI never publishes anything by itself.</p>
+        <ActionForm action={saveSettingsAction} className="mt-3 grid gap-3 sm:grid-cols-2">
+          <input type="hidden" name="_ai" value="1" />
+          <label className="flex items-center gap-2 sm:col-span-2"><input type="checkbox" name="aiEnabled" defaultChecked={s.aiEnabled} /> AI features on</label>
+          <div><label className="label" htmlFor="ab">Monthly budget (USD)</label><input id="ab" name="aiMonthlyBudgetUsd" type="number" step="1" min="0" defaultValue={s.aiMonthlyBudgetUsd} className="input" /></div>
+          <div><label className="label" htmlFor="ac">Estimated cost per second of model time (USD)</label><input id="ac" name="aiCostPerSecondUsd" type="number" step="0.0001" defaultValue={s.aiCostPerSecondUsd} className="input" /></div>
+          <div><label className="label" htmlFor="mm">Moderation model</label><input id="mm" name="modelModeration" defaultValue={s.models.moderation} className="input font-mono text-sm" /></div>
+          <div><label className="label" htmlFor="mt">Translation model</label><input id="mt" name="modelTranslate" defaultValue={s.models.translate} className="input font-mono text-sm" /></div>
+          <div><label className="label" htmlFor="ma">Alt-text (vision) model</label><input id="ma" name="modelAltText" defaultValue={s.models.altText} className="input font-mono text-sm" /></div>
+          <div className="sm:col-span-2"><p className="label">Text-to-speech model per language (owner/name or owner/name:version; must accept {"{ text }"} and return an audio URL)</p>
+            <div className="grid gap-2 sm:grid-cols-2">{LANGUAGES.map((l) => <div key={l.code}><label className="text-xs muted" htmlFor={`tts-${l.code}`}>{l.name}</label><input id={`tts-${l.code}`} name={`tts_${l.code}`} defaultValue={s.models.tts[l.code] ?? ""} className="input font-mono text-sm" placeholder="e.g. your-org/mms-tts-hau:version" /></div>)}</div></div>
+        </ActionForm>
+      </section>
+      <section className="card p-5">
+        <h2 className="font-serif text-xl font-semibold">Backups</h2>
+        <p className="text-sm">Last backup: <strong>{s.lastBackupAt ? fmtDate(s.lastBackupAt) : "never recorded"}</strong>. Follow the manual runbook in the README at least weekly and before database changes.</p>
+        <form action={recordBackupAction} className="mt-2 flex flex-wrap items-center gap-2"><label className="text-sm" htmlFor="bd2">Backup taken on</label><input id="bd2" type="date" name="date" className="input w-auto py-1.5" /><button className="btn-soft btn-sm">Record backup</button></form>
+      </section>
+    </div>
+  );
+}

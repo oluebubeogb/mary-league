@@ -1,0 +1,50 @@
+import { db, schema } from "@/db";
+import { cache } from "react";
+import { eq } from "drizzle-orm";
+import { DEFAULT_BLOCKED, DEFAULT_WELLBEING } from "./moderation";
+
+export const DEFAULT_SETTINGS = {
+  siteName: "Mary League Girls of Nigeria",
+  shortName: "Mary League Girls",
+  tagline: "Growing in faith, purity and service, with Mary our Mother.",
+  heroTitle: "Mary League Girls of Nigeria",
+  heroSubtitle: "One family of girls in every province, diocese and parish, praying the rosary together and serving with joy.",
+  heroImage: "/images/virgin-in-prayer-1600.webp",
+  heroCredit: "Sassoferrato, The Virgin in Prayer (public domain), Nationalmuseum Stockholm via Wikimedia Commons",
+  motto: "",
+  footerText: "Mary League Girls of Nigeria, a Catholic girls' association. Photos are shared with consent.",
+  prayerWallPublic: false,
+  strictModeration: true,
+  blockedWords: DEFAULT_BLOCKED,
+  wellbeingWords: DEFAULT_WELLBEING,
+  aiEnabled: true,
+  aiMonthlyBudgetUsd: Number(process.env.AI_MONTHLY_BUDGET_USD ?? 20),
+  aiCostPerSecondUsd: 0.0014,
+  models: {
+    moderation: "meta/meta-llama-3-8b-instruct",
+    translate: "meta/meta-llama-3-70b-instruct",
+    altText: "yorickvp/llava-13b",
+    tts: { en: "", ig: "", yo: "", ha: "" } as Record<string, string>,
+  },
+  lastBackupAt: null as string | null,
+};
+export type Settings = typeof DEFAULT_SETTINGS;
+
+export const getSettings = cache(async (): Promise<Settings> => {
+  const rows = await db.select().from(schema.siteSettings);
+  const s: Record<string, unknown> = { ...DEFAULT_SETTINGS };
+  for (const r of rows) s[r.key] = r.value;
+  const out = s as Settings;
+  out.models = { ...DEFAULT_SETTINGS.models, ...(out.models ?? {}), tts: { ...DEFAULT_SETTINGS.models.tts, ...(out.models?.tts ?? {}) } };
+  return out;
+});
+
+export async function setSetting(key: keyof Settings, value: unknown, by?: string) {
+  await db.insert(schema.siteSettings).values({ key, value: value as object, updatedBy: by ?? null })
+    .onConflictDoUpdate({ target: schema.siteSettings.key, set: { value: value as object, updatedBy: by ?? null, updatedAt: new Date() } });
+}
+
+export async function getSettingRaw(key: string) {
+  const [r] = await db.select().from(schema.siteSettings).where(eq(schema.siteSettings.key, key));
+  return r?.value;
+}

@@ -1,0 +1,422 @@
+{
+ "source": "Catholic Bishops' Conference of Nigeria structure as listed by GCatholic.org (59 Latin sees, checked 2026-11-27) and Wikipedia 'List of Catholic dioceses in Nigeria'. Kontagora is now a diocese (formerly an apostolic vicariate) in Kaduna province. Re-check against cbcn-ng.org before launch.",
+ "provinces": [
+  {
+   "name": "Abuja Ecclesiastical Province",
+   "shortName": "Abuja",
+   "slug": "abuja-province",
+   "dioceses": [
+    {
+     "name": "Archdiocese of Abuja",
+     "shortName": "Abuja",
+     "slug": "abuja-archdiocese",
+     "metropolitan": true
+    },
+    {
+     "name": "Diocese of Gboko",
+     "shortName": "Gboko",
+     "slug": "gboko-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Idah",
+     "shortName": "Idah",
+     "slug": "idah-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Katsina-Ala",
+     "shortName": "Katsina-Ala",
+     "slug": "katsina-ala-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Lafia",
+     "shortName": "Lafia",
+     "slug": "lafia-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Lokoja",
+     "shortName": "Lokoja",
+     "slug": "lokoja-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Makurdi",
+     "shortName": "Makurdi",
+     "slug": "makurdi-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Otukpo",
+     "shortName": "Otukpo",
+     "slug": "otukpo-diocese",
+     "metropolitan": false
+    }
+   ]
+  },
+  {
+   "name": "Benin City Ecclesiastical Province",
+   "shortName": "Benin City",
+   "slug": "benin-city-province",
+   "dioceses": [
+    {
+     "name": "Archdiocese of Benin City",
+     "shortName": "Benin City",
+     "slug": "benin-city-archdiocese",
+     "metropolitan": true
+    },
+    {
+     "name": "Diocese of Auchi",
+     "shortName": "Auchi",
+     "slug": "auchi-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Issele-Uku",
+     "shortName": "Issele-Uku",
+     "slug": "issele-uku-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Uromi",
+     "shortName": "Uromi",
+     "slug": "uromi-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Warri",
+     "shortName": "Warri",
+     "slug": "warri-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Bomadi",
+     "shortName": "Bomadi",
+     "slug": "bomadi-diocese",
+     "metropolitan": false
+    }
+   ]
+  },
+  {
+   "name": "Calabar Ecclesiastical Province",
+   "shortName": "Calabar",
+   "slug": "calabar-province",
+   "dioceses": [
+    {
+     "name": "Archdiocese of Calabar",
+     "shortName": "Calabar",
+     "slug": "calabar-archdiocese",
+     "metropolitan": true
+    },
+    {
+     "name": "Diocese of Ikot Ekpene",
+     "shortName": "Ikot Ekpene",
+     "slug": "ikot-ekpene-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Ogoja",
+     "shortName": "Ogoja",
+     "slug": "ogoja-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Port Harcourt",
+     "shortName": "Port Harcourt",
+     "slug": "port-harcourt-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Uyo",
+     "shortName": "Uyo",
+     "slug": "uyo-diocese",
+     "metropolitan": false
+    }
+   ]
+  },
+  {
+   "name": "Ibadan Ecclesiastical Province",
+   "shortName": "Ibadan",
+   "slug": "ibadan-province",
+   "dioceses": [
+    {
+     "name": "Archdiocese of Ibadan",
+     "shortName": "Ibadan",
+     "slug": "ibadan-archdiocese",
+     "metropolitan": true
+    },
+    {
+     "name": "Diocese of Ekiti",
+     "shortName": "Ekiti",
+     "slug": "ekiti-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Ilorin",
+     "shortName": "Ilorin",
+     "slug": "ilorin-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Ondo",
+     "shortName": "Ondo",
+     "slug": "ondo-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Osogbo",
+     "shortName": "Osogbo",
+     "slug": "osogbo-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Oyo",
+     "shortName": "Oyo",
+     "slug": "oyo-diocese",
+     "metropolitan": false
+    }
+   ]
+  },
+  {
+   "name": "Jos Ecclesiastical Province",
+   "shortName": "Jos",
+   "slug": "jos-province",
+   "dioceses": [
+    {
+     "name": "Archdiocese of Jos",
+     "shortName": "Jos",
+     "slug": "jos-archdiocese",
+     "metropolitan": true
+    },
+    {
+     "name": "Diocese of Bauchi",
+     "shortName": "Bauchi",
+     "slug": "bauchi-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Jalingo",
+     "shortName": "Jalingo",
+     "slug": "jalingo-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Maiduguri",
+     "shortName": "Maiduguri",
+     "slug": "maiduguri-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Pankshin",
+     "shortName": "Pankshin",
+     "slug": "pankshin-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Shendam",
+     "shortName": "Shendam",
+     "slug": "shendam-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Wukari",
+     "shortName": "Wukari",
+     "slug": "wukari-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Yola",
+     "shortName": "Yola",
+     "slug": "yola-diocese",
+     "metropolitan": false
+    }
+   ]
+  },
+  {
+   "name": "Kaduna Ecclesiastical Province",
+   "shortName": "Kaduna",
+   "slug": "kaduna-province",
+   "dioceses": [
+    {
+     "name": "Archdiocese of Kaduna",
+     "shortName": "Kaduna",
+     "slug": "kaduna-archdiocese",
+     "metropolitan": true
+    },
+    {
+     "name": "Diocese of Kafanchan",
+     "shortName": "Kafanchan",
+     "slug": "kafanchan-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Kano",
+     "shortName": "Kano",
+     "slug": "kano-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Katsina",
+     "shortName": "Katsina",
+     "slug": "katsina-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Kontagora",
+     "shortName": "Kontagora",
+     "slug": "kontagora-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Minna",
+     "shortName": "Minna",
+     "slug": "minna-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Sokoto",
+     "shortName": "Sokoto",
+     "slug": "sokoto-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Zaria",
+     "shortName": "Zaria",
+     "slug": "zaria-diocese",
+     "metropolitan": false
+    }
+   ]
+  },
+  {
+   "name": "Lagos Ecclesiastical Province",
+   "shortName": "Lagos",
+   "slug": "lagos-province",
+   "dioceses": [
+    {
+     "name": "Archdiocese of Lagos",
+     "shortName": "Lagos",
+     "slug": "lagos-archdiocese",
+     "metropolitan": true
+    },
+    {
+     "name": "Diocese of Abeokuta",
+     "shortName": "Abeokuta",
+     "slug": "abeokuta-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Ijebu-Ode",
+     "shortName": "Ijebu-Ode",
+     "slug": "ijebu-ode-diocese",
+     "metropolitan": false
+    }
+   ]
+  },
+  {
+   "name": "Onitsha Ecclesiastical Province",
+   "shortName": "Onitsha",
+   "slug": "onitsha-province",
+   "dioceses": [
+    {
+     "name": "Archdiocese of Onitsha",
+     "shortName": "Onitsha",
+     "slug": "onitsha-archdiocese",
+     "metropolitan": true
+    },
+    {
+     "name": "Diocese of Abakaliki",
+     "shortName": "Abakaliki",
+     "slug": "abakaliki-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Aguleri",
+     "shortName": "Aguleri",
+     "slug": "aguleri-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Awgu",
+     "shortName": "Awgu",
+     "slug": "awgu-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Awka",
+     "shortName": "Awka",
+     "slug": "awka-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Enugu",
+     "shortName": "Enugu",
+     "slug": "enugu-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Nnewi",
+     "shortName": "Nnewi",
+     "slug": "nnewi-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Nsukka",
+     "shortName": "Nsukka",
+     "slug": "nsukka-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Ekwulobia",
+     "shortName": "Ekwulobia",
+     "slug": "ekwulobia-diocese",
+     "metropolitan": false
+    }
+   ]
+  },
+  {
+   "name": "Owerri Ecclesiastical Province",
+   "shortName": "Owerri",
+   "slug": "owerri-province",
+   "dioceses": [
+    {
+     "name": "Archdiocese of Owerri",
+     "shortName": "Owerri",
+     "slug": "owerri-archdiocese",
+     "metropolitan": true
+    },
+    {
+     "name": "Diocese of Aba",
+     "shortName": "Aba",
+     "slug": "aba-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Ahiara",
+     "shortName": "Ahiara",
+     "slug": "ahiara-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Okigwe",
+     "shortName": "Okigwe",
+     "slug": "okigwe-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Orlu",
+     "shortName": "Orlu",
+     "slug": "orlu-diocese",
+     "metropolitan": false
+    },
+    {
+     "name": "Diocese of Umuahia",
+     "shortName": "Umuahia",
+     "slug": "umuahia-diocese",
+     "metropolitan": false
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+media-data
+media-backup
+*.dump
+test-results
+scripts/*.png
