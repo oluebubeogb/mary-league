@@ -18,6 +18,16 @@ const DAYS = 30;
 export const superAdminUsernames = () => parseUsernameList(process.env.SUPER_ADMIN_USERNAME, process.env.SUPER_ADMIN_USERNAMES);
 export const isListedSuperAdmin = (username: string) => superAdminUsernames().includes(username.trim().toLowerCase());
 
+/**
+ * Live env check (SUPER_ADMIN_USERNAME / SUPER_ADMIN_USERNAMES), not the DB isSuperAdmin flag.
+ * A username that was promoted earlier but has since been taken off the list is not an env super-admin.
+ */
+export function isEnvSuperAdmin(who: string | { username: string } | { user: { username: string } } | null | undefined): boolean {
+  if (!who) return false;
+  const name = typeof who === "string" ? who : "user" in who ? who.user.username : who.username;
+  return isListedSuperAdmin(name);
+}
+
 /** Promote a user to super-admin (verified, national admin) when her username is in the env list. */
 export async function promoteIfListed(u: User): Promise<User> {
   if (!isListedSuperAdmin(u.username)) return u;

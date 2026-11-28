@@ -1,6 +1,7 @@
-// Round 2+3 smoke test: header unit filter (icon-only trigger, search, drill-down, scope), unit-aware nav,
+// Round 2–4 smoke test: header unit filter (icon-only trigger, search, drill-down, scope), unit-aware nav,
 // rosary per unit (record/upload → review → plays only for that unit and below), language/dialect duplicates,
-// rich text editor (markdown paste, undo/redo) and higher-admin permissions.
+// rich text editor (markdown paste, undo/redo), higher-admin permissions, swipe without hint text,
+// and env-super-admin-only AI usage + backups.
 // Usage: node scripts/e2e-round2.mjs [baseUrl]   (needs seed + demo data, the worker running, and a
 // super-admin "chiamaka" with password lovely-pass-123 as created by e2e-auth.mjs)
 import { chromium } from "playwright";
@@ -21,6 +22,28 @@ async function login(page, id, pw) {
   await page.goto(`${BASE}/login`); await page.fill("#identifier", id); await page.fill("#password", pw);
   await Promise.all([page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 15000 }).catch(() => {}), page.click("button[type=submit]:has-text('Sign in')")]);
 }
+
+async function ensureTestAdmins() {
+  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL needed to create the national / stale-super test accounts");
+  const { default: postgres } = await import("postgres");
+  const sql = postgres(process.env.DATABASE_URL, { max: 1 });
+  const [ada] = await sql`select password_hash from users where username = 'ada.mlg'`;
+  if (!ada?.password_hash) { await sql.end(); throw new Error("ada.mlg is missing; seed the demo data first"); }
+  const hash = ada.password_hash;
+  const [root] = await sql`select id from units where level = 'national' limit 1`;
+  await sql`
+    insert into users (username, display_name, birth_year, status, password_hash, is_super_admin)
+    values ('amina.nat', 'Amina', 1988, 'verified', ${hash}, false)
+    on conflict (username) do update set password_hash = excluded.password_hash, is_super_admin = false, status = 'verified'`;
+  const [nat] = await sql`select id from users where username = 'amina.nat'`;
+  await sql`insert into unit_admins (unit_id, user_id) values (${root.id}, ${nat.id}) on conflict do nothing`;
+  await sql`
+    insert into users (username, display_name, birth_year, status, password_hash, is_super_admin)
+    values ('ex.super', 'Ex Super', 1985, 'verified', ${hash}, true)
+    on conflict (username) do update set password_hash = excluded.password_hash, is_super_admin = true, status = 'verified'`;
+  await sql.end();
+}
+
 const navHref = (page, label) => page.locator(`nav[aria-label=Main] a:has-text("${label}")`).first().getAttribute("href");
 const api = async (page, path) => (await page.request.get(BASE + path)).json();
 
@@ -247,7 +270,7 @@ const units = {};
   await c.close();
 }
 
-// ---------- 5. Prayer card buttons (no swipe) + mobile filter sheet ----------
+// ---------- 5. Prayer card swipe (no hint text) + buttons + mobile filter sheet ----------
 {
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   const page = await c.newPage();
@@ -256,15 +279,73 @@ const units = {};
   const label = () => page.locator(".rosary-card p.uppercase").first().innerText();
   const before = await label();
   check("no swipe hint on the prayer card", await page.getByText("Swipe for the next prayer").count() === 0);
-  await page.click("button:has-text('Next')");
+  const box = await page.locator(".rosary-card").boundingBox();
+  // Touch-style swipe via pointer events (pointerType touch).
+  await page.evaluate(({ x, y, w }) => {
+    const el = document.querySelector(".rosary-card");
+    const ev = (type, cx) => el.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: "touch", clientX: cx, clientY: y, bubbles: true, isPrimary: true, button: 0 }));
+    ev("pointerdown", x + w - 30); for (let i = 1; i <= 8; i++) ev("pointermove", x + w - 30 - i * 30); ev("pointerup", x + w - 270);
+  }, { x: box.x, y: box.y + 80, w: box.width });
+  await page.waitForTimeout(500);
   const after = await label();
-  check("Next button advances the prayer", before !== after, `${before} → ${after}`);
+  check("swipe left → next prayer", before !== after, `${before} → ${after}`);
+  await page.evaluate(({ x, y }) => {
+    const el = document.querySelector(".rosary-card");
+    const ev = (type, cx) => el.dispatchEvent(new PointerEvent(type, { pointerId: 8, pointerType: "touch", clientX: cx, clientY: y, bubbles: true, isPrimary: true, button: 0 }));
+    ev("pointerdown", x + 30); for (let i = 1; i <= 8; i++) ev("pointermove", x + 30 + i * 30); ev("pointerup", x + 270);
+  }, { x: box.x, y: box.y + 80 });
+  await page.waitForTimeout(500);
+  check("swipe right → back", (await label()) === before);
+  await page.click("button:has-text('Next')");
+  check("Next button still advances", (await label()) !== before);
   await page.click("button:has-text('Back')");
-  check("Back button returns", (await label()) === before);
+  check("Back button still returns", (await label()) === before);
   await shot(page, "06-rosary-mobile");
   check("mobile filter trigger is still icon-only", !((await page.locator(".filter-btn").innerText()).trim()));
   await page.click(".filter-btn"); await page.waitForSelector(".filter-panel[data-open=true] .filter-row");
   await shot(page, "07-filter-mobile-sheet");
+  await c.close();
+}
+
+
+// ---------- 6. Backup + AI usage: live env super-admin only ----------
+{
+  await ensureTestAdmins();
+  const c = await desk(); const page = await c.newPage();
+  await login(page, "chiamaka", "lovely-pass-123");
+  await page.goto(`${BASE}/admin`);
+  check("env super sees AI in the admin nav", await page.locator("nav[aria-label=Admin] a[href='/admin/ai']").count() === 1);
+  const aiOk = await page.request.get(`${BASE}/admin/ai`);
+  check("env super can open /admin/ai", aiOk.status() === 200 && (await aiOk.text()).includes("AI usage"), String(aiOk.status()));
+  await page.goto(`${BASE}/admin/ai`);
+  check("env super sees the AI usage heading", await page.getByRole("heading", { name: "AI usage" }).count() === 1);
+  await page.goto(`${BASE}/admin/settings`);
+  check("env super sees Backups on settings", await page.getByRole("heading", { name: "Backups" }).count() === 1);
+  await c.close();
+}
+{
+  const c = await desk(); const page = await c.newPage();
+  await login(page, "amina.nat", "demo-password-123");
+  await page.goto(`${BASE}/admin`);
+  check("national admin is in the admin area", page.url().includes("/admin") && await page.locator("nav[aria-label=Admin]").count() === 1);
+  check("national admin has no AI nav item", await page.locator("nav[aria-label=Admin] a[href='/admin/ai']").count() === 0);
+  check("national admin dashboard has no backup form", await page.getByText("Record backup").count() === 0);
+  const ai = await page.request.get(`${BASE}/admin/ai`);
+  check("national admin /admin/ai is 404", ai.status() === 404, String(ai.status()));
+  check("national admin /admin/ai body is not the usage page", !(await ai.text()).includes("AI usage") || ai.status() === 404);
+  await c.close();
+}
+{
+  const c = await desk(); const page = await c.newPage();
+  await login(page, "ex.super", "demo-password-123");
+  await page.goto(`${BASE}/admin`);
+  check("stale DB super still reaches the dashboard", await page.locator("nav[aria-label=Admin]").count() === 1);
+  check("stale DB super has no AI nav item", await page.locator("nav[aria-label=Admin] a[href='/admin/ai']").count() === 0);
+  const ai = await page.request.get(`${BASE}/admin/ai`);
+  check("stale DB super /admin/ai is 404", ai.status() === 404, String(ai.status()));
+  await page.goto(`${BASE}/admin/settings`);
+  check("stale DB super can open settings", page.url().includes("/admin/settings"));
+  check("stale DB super does not see Backups", await page.getByRole("heading", { name: "Backups" }).count() === 0);
   await c.close();
 }
 

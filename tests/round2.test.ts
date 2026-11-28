@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { dialectTag, displayName, findDuplicateLanguage, languageChain, langKey, suggestLanguageCode, sortForMenu, type LangRow } from "@/lib/languages";
 import { buildBeads, buildSequence } from "@/lib/rosary";
 import { hrefForPicked, sectionHref, splitUnitPath } from "@/lib/nav";
 import { cleanRich, excerpt, renderRich } from "@/lib/markdown";
 import { looksLikeMarkdown } from "@/components/RichText";
+import { isEnvSuperAdmin, isListedSuperAdmin } from "@/lib/auth";
 
 const LANGS: LangRow[] = [
   { code: "en", name: "English", nativeName: "English", parentCode: null, aliases: ["english"] },
@@ -73,5 +74,30 @@ describe("rich text", () => {
     expect(cleanRich("<h1>T</h1>")).toBe("<h2>T</h2>");
     expect(excerpt("<h2>Title</h2><p>Hello <strong>there</strong> &amp; you</p>")).toBe("Title Hello there & you");
     expect(excerpt("- one\n- **two**")).toBe("one two");
+  });
+});
+
+describe("live env super-admin check", () => {
+  const prevUser = process.env.SUPER_ADMIN_USERNAME;
+  const prevUsers = process.env.SUPER_ADMIN_USERNAMES;
+  afterEach(() => {
+    if (prevUser === undefined) delete process.env.SUPER_ADMIN_USERNAME; else process.env.SUPER_ADMIN_USERNAME = prevUser;
+    if (prevUsers === undefined) delete process.env.SUPER_ADMIN_USERNAMES; else process.env.SUPER_ADMIN_USERNAMES = prevUsers;
+  });
+  it("matches the current env list, ignoring case and spaces, not a stored flag", () => {
+    process.env.SUPER_ADMIN_USERNAME = " Oluebube, Chiamaka ";
+    delete process.env.SUPER_ADMIN_USERNAMES;
+    expect(isListedSuperAdmin("chiamaka")).toBe(true);
+    expect(isEnvSuperAdmin("CHIAMAKA")).toBe(true);
+    expect(isEnvSuperAdmin({ username: " Oluebube " })).toBe(true);
+    expect(isEnvSuperAdmin({ user: { username: "chiamaka" } })).toBe(true);
+    expect(isEnvSuperAdmin("ada.mlg")).toBe(false);
+    expect(isEnvSuperAdmin({ user: { username: "ex.super" } })).toBe(false);
+  });
+  it("picks up SUPER_ADMIN_USERNAMES as well", () => {
+    process.env.SUPER_ADMIN_USERNAME = "";
+    process.env.SUPER_ADMIN_USERNAMES = "amina.nat";
+    expect(isEnvSuperAdmin("amina.nat")).toBe(true);
+    expect(isEnvSuperAdmin("chiamaka")).toBe(false);
   });
 });

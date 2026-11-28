@@ -1,6 +1,7 @@
 import { db, schema } from "@/db";
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { pathIds } from "./units";
+import { superAdminUsernames } from "./auth";
 
 interface Note { kind: string; title: string; body?: string; link?: string }
 
@@ -26,6 +27,15 @@ export async function notifyUnit(unitId: string, note: Note, opts: { includeCare
 export async function superAdminIds() {
   const rows = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.isSuperAdmin, true));
   return rows.map((r) => r.id);
+}
+
+/** User ids whose username is on the live SUPER_ADMIN_USERNAME(S) list (case-insensitive). */
+export async function envSuperAdminIds() {
+  const names = superAdminUsernames();
+  if (!names.length) return [];
+  const rows = await db.select({ id: schema.users.id, username: schema.users.username }).from(schema.users);
+  const want = new Set(names);
+  return rows.filter((r) => want.has(r.username.trim().toLowerCase())).map((r) => r.id);
 }
 
 export async function notifyUsers(userIds: string[], note: Note) {

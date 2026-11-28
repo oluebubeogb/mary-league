@@ -1,4 +1,5 @@
 import { requireAdminViewer } from "@/lib/admin-page";
+import { isEnvSuperAdmin } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { getSettings } from "@/lib/settings";
 import { ActionForm } from "@/components/ActionForm";
@@ -59,11 +60,13 @@ export default async function SettingsPage() {
             <div className="grid gap-2 sm:grid-cols-2">{langs.map((l) => <div key={l.code}><label className="text-xs muted" htmlFor={`tts-${l.code}`}>{displayName(l, langs)}</label><input id={`tts-${l.code}`} name={`tts_${l.code}`} defaultValue={s.models.tts[l.code] ?? ""} className="input font-mono text-sm" placeholder="e.g. your-org/mms-tts-hau:version" /></div>)}</div></div>
         </ActionForm>
       </section>
+      {isEnvSuperAdmin(v) && (
       <section className="card p-5">
         <h2 className="font-serif text-xl font-semibold">Backups</h2>
         <p className="text-sm">Last backup: <strong>{s.lastBackupAt ? fmtDate(s.lastBackupAt) : "never recorded"}</strong>. Follow the manual runbook in the README at least weekly and before database changes.</p>
         <form action={recordBackupAction} className="mt-2 flex flex-wrap items-center gap-2"><label className="text-sm" htmlFor="bd2">Backup taken on</label><input id="bd2" type="date" name="date" className="input w-auto py-1.5" /><button className="btn-soft btn-sm">Record backup</button></form>
       </section>
+      )}
     </div>
   );
 }

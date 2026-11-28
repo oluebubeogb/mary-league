@@ -140,7 +140,7 @@ ls -1t db-*.dump | tail -n +5 | xargs -r rm; ls -1t media-*.tgz | tail -n +5 | x
 #    scp root@<vps>:/root/maryleague-backups/*-$STAMP.* ~/MaryLeagueBackups/
 ```
 
-Then, in the site, go to **Admin → Dashboard → "Backup taken on"**, pick the date and press *Record backup*. The dashboard warns when the last recorded backup is more than 8 days old.
+Then, signed in as an **env super-admin** (a username currently listed in `SUPER_ADMIN_USERNAME`), go to **Admin → Dashboard** or **Admin → Settings → Backups**, pick the date and press *Record backup*. The dashboard warns when the last recorded backup is more than 8 days old. National admins and anyone who only has the database super-admin flag (and is no longer on the env list) cannot see or record backups.
 
 **Monthly restore test:** restore into a scratch database and check that the row counts look right.
 
@@ -177,10 +177,11 @@ How AI use is controlled:
 
 ## Roles and rules (summary)
 
-- **Super-admin** (every username listed in `SUPER_ADMIN_USERNAME`, comma-separated; promoted on sign-up/sign-in, never demoted automatically: remove the flag in the database if you take someone off the list):
+- **Super-admin** (every username listed in `SUPER_ADMIN_USERNAME`, comma-separated; `SUPER_ADMIN_USERNAMES` also works; promoted on sign-up/sign-in, never demoted automatically: remove the flag in the database if you take someone off the list):
   - Appoints national and province admins.
   - Is the only one who adds provinces and dioceses.
-  - Edits site settings.
+  - Edits site settings, users and interests.
+- **Env super-admin only** (checked live against that env list on every request, not the database flag): **Admin → AI** (AI usage) and **backups** (the dashboard warning, Settings → Backups, and recording a backup). National admins, and people who still have the database super-admin flag but are no longer listed, cannot see those nav items or pages.
 - **Admins at each level** appoint the admins of the level directly below. If a level is empty, the admin above can fill it.
 - **Deaneries, parishes and stations** cannot be created without naming their admin, and their last admin cannot be removed without a replacement.
 - **Visibility:**
@@ -197,6 +198,8 @@ How AI use is controlled:
 - **Higher admins act below.** Every admin check walks up the unit path, so a diocese admin can edit a parish's settings, gallery, events, posts and rosary voices even when the parish has its own admins. Appointing admins still follows the one-level-below rule above.
 
 ## Rosary per unit, languages and dialects
+
+- On the rosary page, language and mystery are simple text controls (icon + name + chevron): no pill, background, border or shadow. A soft underline and a nodding chevron draw attention until a choice is made. The prayer card can be swiped left or right, or stepped with Back and Next; there is no “swipe” hint on the card.
 
 - Each unit has its own rosary page (`/<unit path>/rosary`). It plays recordings made for that unit first, then those of the deanery, diocese and province above it, then the national (platform) voice, then the computer voice. Recordings never travel up or sideways.
 - Verified members record or upload audio at **Rosary → Record** for their parish or any unit they belong to (or a unit below it). The admin of that unit or of any unit above approves it at **Admin → Rosary**, and can remove unit voices there.

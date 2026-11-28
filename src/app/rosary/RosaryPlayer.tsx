@@ -12,7 +12,7 @@ function todayKey() { return new Date().toLocaleDateString("en-CA", { timeZone: 
 function todayDow() { return new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Lagos" })).getDay(); }
 const bundleUrl = (lang: string, unitId?: string | null) => `/api/rosary/bundle?lang=${encodeURIComponent(lang)}${unitId ? `&unit=${unitId}` : ""}`;
 
-/** A pill with a hidden native <select> on top: tapping opens the phone's own picker. */
+/** A text control (icon + label + chevron) with a hidden native <select> on top. */
 function PickChip({ icon, value, label, attention, children, onChange, id }: { icon: React.ReactNode; value: string; label: string; attention: boolean; children: React.ReactNode; onChange: (v: string) => void; id: string }) {
   return (
     <span className={`pick-chip ${attention ? "pick-chip-attn" : ""}`}>
@@ -39,8 +39,10 @@ export function RosaryPlayer({ initial, languages, unit, recordHref }: {
   const [bundles, setBundles] = useState<Record<string, RosaryBundle>>({ [`en|${unitId ?? ""}`]: initial });
   const [offline, setOffline] = useState<Record<string, "no" | "saving" | "yes">>({});
   const [playing, setPlaying] = useState(false);
+  const [dx, setDx] = useState(0);
   const audioRef = useRef<HTMLAudioElement>(null);
   const loaded = useRef(false);
+  const drag = useRef<{ x: number; y: number; id: number; on: boolean } | null>(null);
 
   const steps = useMemo(() => buildSequence(set), [set]);
   const beads = useMemo(() => buildBeads(steps), [steps]);
@@ -99,6 +101,32 @@ export function RosaryPlayer({ initial, languages, unit, recordHref }: {
     return () => window.removeEventListener("keydown", onKey);
   }, [i, go]);
 
+  // Swipe the prayer card left/right (touch, pen or mouse drag); vertical scrolling still works. No on-screen hint.
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if ((e.target as HTMLElement).closest("button, a, select, input")) return;
+    drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId, on: false };
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = drag.current; if (!d || d.id !== e.pointerId) return;
+    const mx = e.clientX - d.x, my = e.clientY - d.y;
+    if (!d.on) {
+      if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)) { drag.current = null; return; }
+      if (Math.abs(mx) < 10) return;
+      d.on = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    }
+    const atEdge = (mx > 0 && i === 0) || (mx < 0 && i === steps.length - 1);
+    setDx(atEdge ? mx * 0.25 : mx);
+  };
+  const onPointerEnd = (e: React.PointerEvent) => {
+    const d = drag.current; drag.current = null;
+    if (!d || !d.on) { setDx(0); return; }
+    const mx = e.clientX - d.x;
+    const w = (e.currentTarget as HTMLElement).clientWidth;
+    if (mx < -Math.min(80, w * 0.2)) go(i + 1); else if (mx > Math.min(80, w * 0.2)) go(i - 1);
+    setDx(0);
+  };
+
   async function makeOffline(l: string) {
     setOffline((o) => ({ ...o, [l]: "saving" }));
     try {
@@ -149,9 +177,11 @@ export function RosaryPlayer({ initial, languages, unit, recordHref }: {
       {/* The rosary, laid straight */}
       <div className="bead-wrap mt-3"><BeadStrip beads={beads} step={i} onJump={go} /></div>
 
-      {/* Prayer card. Back and Next below move between prayers. */}
-      <section className="rosary-card card relative mt-3 overflow-hidden p-0" aria-live="polite">
-        <div className="p-5 sm:p-8">
+      {/* Prayer card: swipe left for the next prayer, right to go back. Buttons below do the same. No hint text. */}
+      <section className="rosary-card card relative mt-3 overflow-hidden p-0" aria-live="polite"
+        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}
+        style={{ touchAction: "pan-y" }}>
+        <div className={`p-5 sm:p-8 ${dx ? "" : "transition-transform duration-300"}`} style={{ transform: dx ? `translateX(${dx}px) rotate(${dx / 60}deg)` : undefined, opacity: dx ? Math.max(0.4, 1 - Math.abs(dx) / 500) : undefined }}>
           <div key={`${set}-${i}`} className={dir === "next" ? "slide-in-right" : "slide-in-left"}>
             <p className="text-xs font-bold uppercase tracking-wider text-marian">{step.label}</p>
             <h1 className="mt-1 text-2xl font-semibold sm:text-3xl">{t?.title}</h1>

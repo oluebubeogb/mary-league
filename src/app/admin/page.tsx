@@ -1,4 +1,5 @@
 import { requireAdminViewer } from "@/lib/admin-page";
+import { isEnvSuperAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { db, schema } from "@/db";
 import { and, count, eq, inArray } from "drizzle-orm";
@@ -29,7 +30,8 @@ export default async function AdminHome() {
   const urls = await Promise.all(myUnits.map((u) => unitUrl(u)));
   // eslint-disable-next-line react-hooks/purity -- server component, rendered per request
   const backupAge = s.lastBackupAt ? Math.floor((Date.now() - new Date(s.lastBackupAt).getTime()) / 86_400_000) : null;
-  const spend = v.isSuperAdmin ? await monthSpend() : 0;
+  const envSuper = isEnvSuperAdmin(v);
+  const spend = envSuper ? await monthSpend() : 0;
   const cards: [string, number, string, React.ReactNode][] = [
     ["Members waiting", Number(pend.n), "/admin/approvals", <UserRoundCheck key="i" />], ["Held comments", Number(held.n), "/admin/moderation", <MessageCircleWarning key="i" />],
     ["Held prayer requests", Number(heldP.n), "/admin/moderation", <HandHeart key="i" />], ["Photos to review", Number(photos.n), "/admin/moderation", <Images key="i" />], ["Recordings to review", Number(audio.n), "/admin/rosary", <Mic key="i" />],
@@ -37,7 +39,7 @@ export default async function AdminHome() {
   return (
     <div className="space-y-8">
       <IconTitle as="h1" icon={<LayoutDashboard />} className="section-title fade-up">Admin dashboard</IconTitle>
-      {v.isSuperAdmin && (backupAge === null || backupAge > 8) && (
+      {envSuper && (backupAge === null || backupAge > 8) && (
         <div role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-4">
           <p className="font-semibold text-amber-900">{backupAge === null ? "No backup recorded yet." : `Last backup was ${backupAge} days ago.`} Please follow the manual backup runbook (README → Backups).</p>
           <form action={recordBackupAction} className="mt-2 flex flex-wrap items-center gap-2"><label className="text-sm" htmlFor="bd">Backup taken on</label><input id="bd" type="date" name="date" className="input w-auto py-1.5" /><button className="btn-soft btn-sm">Record backup</button></form>
@@ -57,9 +59,9 @@ export default async function AdminHome() {
         <section className="card p-5 text-sm">
           <IconTitle icon={<Cpu />} className="text-xl">System</IconTitle>
           <ul className="mt-2 space-y-1">
-            <li>AI (Replicate): {aiConfigured() ? (s.aiEnabled ? `on · $${spend.toFixed(2)} of $${s.aiMonthlyBudgetUsd} this month` : "switched off") : "no REPLICATE_API_TOKEN set (site works without it)"}</li>
+            {envSuper && <li>AI (Replicate): {aiConfigured() ? (s.aiEnabled ? `on · $${spend.toFixed(2)} of $${s.aiMonthlyBudgetUsd} this month` : "switched off") : "no REPLICATE_API_TOKEN set (site works without it)"} · <Link href="/admin/ai">Usage</Link></li>}
             <li>Media storage: {storageDriver === "s3" ? "S3 / MinIO" : "local disk"}</li>
-            <li>Last backup: {s.lastBackupAt ? fmtDate(s.lastBackupAt) : "never recorded"}</li>
+            {envSuper && <li>Last backup: {s.lastBackupAt ? fmtDate(s.lastBackupAt) : "never recorded"}</li>}
           </ul>
         </section>
       )}

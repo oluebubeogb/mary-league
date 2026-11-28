@@ -3,7 +3,7 @@ import { refresh } from "next/cache";
 import { cleanRich } from "@/lib/markdown";
 import { db, schema } from "@/db";
 import { and, eq, isNull } from "drizzle-orm";
-import { attempt, fail, str, bool, requireSuper, requireViewer, requireManage, type ActionState } from "@/lib/guard";
+import { attempt, fail, str, bool, requireSuper, requireEnvSuper, requireViewer, requireManage, type ActionState } from "@/lib/guard";
 import { setSetting, getSettings } from "@/lib/settings";
 import { saveImage } from "@/lib/uploads";
 import { audit } from "@/lib/audit";
@@ -47,7 +47,7 @@ export async function saveSettingsAction(_: ActionState, fd: FormData): Promise<
 }
 
 export async function recordBackupAction(fd: FormData) {
-  const v = await requireSuper();
+  const v = await requireEnvSuper();
   const when = str(fd, "date");
   const d = when ? new Date(`${when}T12:00:00+01:00`) : new Date();
   await setSetting("lastBackupAt", d.toISOString(), v.id);

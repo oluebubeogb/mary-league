@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
-import { getViewer, type Viewer } from "./auth";
+import { redirect, notFound } from "next/navigation";
+import { getViewer, isEnvSuperAdmin, type Viewer } from "./auth";
 import { isAdminAnywhere } from "./permissions";
 
 /**
@@ -11,4 +11,15 @@ export async function requireAdminViewer(next = "/admin"): Promise<Viewer | null
   const v = await getViewer();
   if (!v) redirect(`/login?next=${encodeURIComponent(next)}`);
   return isAdminAnywhere(v) ? v : null;
+}
+
+/**
+ * Pages only the live env super-admin may open (backup/AI usage). Other admins, including
+ * national admins and people who still have the DB super-admin flag, get a 404.
+ */
+export async function requireEnvSuperPage(next: string): Promise<Viewer | null> {
+  const v = await requireAdminViewer(next);
+  if (!v) return null;
+  if (!isEnvSuperAdmin(v)) notFound();
+  return v;
 }

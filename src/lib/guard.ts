@@ -1,4 +1,4 @@
-import { getViewer, type Viewer } from "./auth";
+import { getViewer, isEnvSuperAdmin, type Viewer } from "./auth";
 import { getUnit } from "./units";
 import { canManageUnit, canContribute } from "./permissions";
 import type { Unit } from "@/db/schema";
@@ -32,6 +32,13 @@ export async function requireManage(unitId: string): Promise<{ viewer: Viewer; u
 export async function requireSuper(): Promise<Viewer> {
   const v = await requireViewer();
   if (!v.isSuperAdmin) fail("Only the super-admin can do that.");
+  return v;
+}
+
+/** Backup and AI usage: the username must be on the live SUPER_ADMIN_USERNAME(S) list. */
+export async function requireEnvSuper(): Promise<Viewer> {
+  const v = await requireViewer();
+  if (!isEnvSuperAdmin(v)) fail("Only the site's env super-admin can do that.");
   return v;
 }
 

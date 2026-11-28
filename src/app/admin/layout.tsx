@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LayoutDashboard, UserRoundCheck, ShieldAlert, Flower2, ScrollText, UsersRound, Sparkles, Bot, Settings, Lock, House, UserRound } from "lucide-react";
 import { requireAdminViewer } from "@/lib/admin-page";
+import { isEnvSuperAdmin } from "@/lib/auth";
 
 export const metadata = { title: "Admin" };
 
@@ -25,7 +26,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ["/admin", "Dashboard", <LayoutDashboard key="i" />], ["/admin/approvals", "Approvals", <UserRoundCheck key="i" />], ["/admin/moderation", "Moderation", <ShieldAlert key="i" />],
     ["/admin/rosary", "Rosary", <Flower2 key="i" />], ["/admin/audit", "Audit log", <ScrollText key="i" />],
   ];
-  if (v.isSuperAdmin) links.push(["/admin/users", "Users", <UsersRound key="i" />], ["/admin/interests", "Interests", <Sparkles key="i" />], ["/admin/ai", "AI", <Bot key="i" />], ["/admin/settings", "Settings", <Settings key="i" />]);
+  if (v.isSuperAdmin) {
+    links.push(["/admin/users", "Users", <UsersRound key="i" />], ["/admin/interests", "Interests", <Sparkles key="i" />]);
+    if (isEnvSuperAdmin(v)) links.push(["/admin/ai", "AI", <Bot key="i" />]);
+    links.push(["/admin/settings", "Settings", <Settings key="i" />]);
+  } else if (isEnvSuperAdmin(v)) {
+    links.push(["/admin/ai", "AI", <Bot key="i" />]);
+  }
   return (
     <div className="container-page py-6">
       <nav aria-label="Admin" className="no-scrollbar fade-up flex gap-1 overflow-x-auto rounded-2xl bg-mist p-1.5">

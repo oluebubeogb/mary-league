@@ -3,7 +3,7 @@ import { createHash } from "crypto";
 import { db, schema } from "@/db";
 import { and, eq, gte, sql } from "drizzle-orm";
 import { getSettings, setSetting, getSettingRaw } from "./settings";
-import { notifyUsers, superAdminIds } from "./notify";
+import { notifyUsers, envSuperAdminIds } from "./notify";
 
 const API = "https://api.replicate.com/v1";
 export const aiConfigured = () => !!process.env.REPLICATE_API_TOKEN;
@@ -85,7 +85,7 @@ async function budgetWarning() {
   const warned = (await getSettingRaw("aiWarnedMonth")) as string | undefined;
   if (spend >= 0.8 * s.aiMonthlyBudgetUsd && warned !== month) {
     await setSetting("aiWarnedMonth" as never, month);
-    await notifyUsers(await superAdminIds(), {
+    await notifyUsers(await envSuperAdminIds(), {
       kind: "ai-budget", title: `AI spend is at $${spend.toFixed(2)} of $${s.aiMonthlyBudgetUsd}`,
       body: "At 100% AI pauses until next month; the site keeps working without it.", link: "/admin/ai",
     });
