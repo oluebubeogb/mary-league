@@ -6,7 +6,7 @@
 import { promises as fs } from "fs";
 import path from "path";
 import sharp from "sharp";
-import { and, count, eq, inArray, ne, notInArray, or, lt } from "drizzle-orm";
+import { and, count, eq, inArray, ne, notInArray, or, lt, max } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { hashPassword, superAdminUsernames } from "@/lib/auth";
 import { validateUsername } from "@/lib/permissions";
@@ -15,8 +15,12 @@ import { audit } from "@/lib/audit";
 import { cleanRich } from "@/lib/markdown";
 import {
   SEED_PASSWORD, seedEmail, UNIT_SPECS, SEED_USERS, PHOTO_TEXT, PAGES, POSTS, COMMENTS, EVENTS, ALBUMS, PRAYERS, CARERS, ROSARY_DIALECT,
-  type UnitKey,
+  GROUPS, CHATS, type UnitKey, type SeedGroupKey,
 } from "@/seed/demo-data";
+import { cleanChat } from "@/lib/markdown";
+import { ensureUnitGroups, unitGroupFor } from "@/lib/groups";
+import { storeFiles, type Upload } from "@/lib/chat";
+import { simplePdf } from "@/lib/simple-pdf";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Row = typeof schema.seedItems.$inferSelect;
@@ -343,6 +347,59 @@ async function seedRosaryDialect(c: Ctx) {
   });
 }
 
+// ---------- groups & chat ----------
+/** Custom groups, members, a join request and conversations (inserted directly: no notifications, no email). */
+async function seedGroups(c: Ctx, U: Record<UnitKey, UnitRow>, ids: Record<string, string>) {
+  await ensureUnitGroups();
+  const G = {} as Record<SeedGroupKey, string>;
+  for (const k of ["national", "owerri", "umuahia"] as const) G[k] = (await unitGroupFor(U[k].id))!.id;
+  for (const g of GROUPS) {
+    G[g.key] = await c.once(`group:${g.key}`, "group", async (tx) => {
+      const [row] = await tx.insert(schema.groups).values({ unitId: U[g.unit].id, kind: "custom", name: g.name, description: g.description, createdBy: ids[g.admins[0]], createdAt: new Date(Date.now() - 6 * DAY) }).returning();
+      const rows = [
+        ...g.admins.map((u) => ({ userId: ids[u], role: "admin", status: "active" })),
+        ...g.members.map((u) => ({ userId: ids[u], role: "member", status: "active" })),
+        ...(g.pending ?? []).map((p) => ({ userId: ids[p.username], role: "member", status: "pending", note: p.note })),
+      ];
+      await tx.insert(schema.groupMembers).values(rows.map((r) => ({ ...r, groupId: row.id, decidedBy: r.status === "active" ? ids[g.admins[0]] : null, decidedAt: r.status === "active" ? new Date() : null })));
+      return row.id;
+    });
+  }
+  const M: Record<string, string> = {};
+  for (const m of CHATS) {
+    const key = `group_message:${m.id}`;
+    const have = c.has(key);
+    if (have) { M[m.id] = have.ref; continue; }
+    const uploads: Upload[] = [];
+    if (m.image) uploads.push({ name: `${m.image}.webp`, buf: await readSeedImage(m.image) });
+    if (m.pdf) uploads.push({ name: m.pdf.name, buf: simplePdf(m.pdf.title, m.pdf.lines) });
+    if (m.csv) uploads.push({ name: m.csv.name, buf: Buffer.from(m.csv.rows.map((r) => r.map((x) => (/[",]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x)).join(",")).join("\n") + "\n", "utf8") });
+    let files: Awaited<ReturnType<typeof storeFiles>> = { ok: true, files: [] };
+    if (uploads.length) {
+      files = await storeFiles(G[m.group], uploads);
+      if (!files.ok) throw new Error(`Seed attachment failed: ${files.error}`);
+      for (const f of files.files) { await c.track(`gfile:${m.id}:${f.key}`, "file", f.key); if (f.thumbKey) await c.track(`gfile:${m.id}:${f.thumbKey}`, "file", f.thumbKey); }
+    }
+    const at = new Date(Date.now() - m.minsAgo * 60_000);
+    M[m.id] = await c.once(key, "group_message", async (tx) => {
+      const [row] = await tx.insert(schema.groupMessages).values({
+        groupId: G[m.group], authorId: ids[m.by], kind: m.kind ?? "message", body: cleanChat(m.html), replyToId: m.replyTo ? M[m.replyTo] ?? null : null,
+        linkPreview: m.preview ?? null, pinnedAt: m.pin ? at : null, pinnedBy: m.pin ? ids[m.by] : null, createdAt: at, updatedAt: at,
+      }).returning();
+      if (files.ok && files.files.length) await tx.insert(schema.groupAttachments).values(files.files.map((f) => ({ ...f, messageId: row.id, groupId: G[m.group], createdAt: at })));
+      const reacts = (m.reactions ?? []).flatMap(([emoji, users]) => users.filter((u) => ids[u]).map((u) => ({ messageId: row.id, userId: ids[u], emoji })));
+      if (reacts.length) await tx.insert(schema.groupReactions).values(reacts).onConflictDoNothing();
+      return row.id;
+    });
+  }
+  for (const id of new Set(Object.values(G))) await refreshLastMessage(id);
+}
+
+async function refreshLastMessage(groupId: string) {
+  const [r] = await db.select({ at: max(schema.groupMessages.createdAt) }).from(schema.groupMessages).where(and(eq(schema.groupMessages.groupId, groupId)));
+  await db.update(schema.groups).set({ lastMessageAt: r?.at ?? null }).where(eq(schema.groups.id, groupId));
+}
+
 // ---------- public API ----------
 export async function demoSeedStatus(): Promise<SeedStatus> {
   const rows = await db.select({ kind: schema.seedItems.kind, n: count() }).from(schema.seedItems).groupBy(schema.seedItems.kind);
@@ -352,7 +409,7 @@ export async function demoSeedStatus(): Promise<SeedStatus> {
   const counts: Record<string, number> = {
     "Accounts": n("user"), "Units created": n("unit"), "Pages": n("page"), "News posts": n("post"), "Events": n("event"),
     "Albums": n("album"), "Photos": n("files"), "Comments": n("comment"), "Prayer requests": n("prayer"), "Contacts (chaplain, matron)": n("carer"),
-    "Rosary dialects": n("rosary_language"), "Image files stored": n("file") + n("files") * Object.keys(VARIANTS).length,
+    "Rosary dialects": n("rosary_language"), "Groups": n("group"), "Chat messages": n("group_message"), "Image files stored": n("file") + n("files") * Object.keys(VARIANTS).length,
   };
   const made = state === "not-loaded" ? [] : await db.select().from(schema.seedItems).where(eq(schema.seedItems.kind, "unit"));
   return {
@@ -410,6 +467,7 @@ export async function loadDemoSeed(actorId: string | null = null): Promise<SeedR
       await seedPrayers(c, U, ids);
       await seedCarers(c, U);
       await seedRosaryDialect(c);
+      await seedGroups(c, U, ids);
       if (!wasLoaded) await c.track(MARKER, "marker", "demo");
       await audit(actorId, wasLoaded ? "seed.reload" : "seed.load", { targetType: "seed", targetId: "demo" });
       return { ok: true as const, message: wasLoaded ? "The demo content was already loaded. Nothing was duplicated." : "Demo content loaded.", status: await demoSeedStatus() };
@@ -486,6 +544,28 @@ export async function removeDemoSeed(actorId: string | null = null): Promise<See
         else await db.delete(schema.rosaryLanguages).where(eq(schema.rosaryLanguages.code, i.ref));
       }
 
+      // 5b. Groups & chat: seed messages, anything seed accounts wrote since, and the seed's own groups (with all their files).
+      {
+        const msgIds = ofKind("group_message").map((i) => i.ref);
+        const groupIds = ofKind("group").map((i) => i.ref);
+        const conds = [];
+        if (msgIds.length) conds.push(inArray(schema.groupMessages.id, msgIds));
+        if (seedUserIds.length) conds.push(inArray(schema.groupMessages.authorId, seedUserIds));
+        if (groupIds.length) conds.push(inArray(schema.groupMessages.groupId, groupIds));
+        if (conds.length) {
+          const doomed = await db.select({ id: schema.groupMessages.id, groupId: schema.groupMessages.groupId }).from(schema.groupMessages).where(or(...conds));
+          const doomedIds = doomed.map((d) => d.id);
+          if (doomedIds.length) {
+            for (const f of await db.select({ key: schema.groupAttachments.key, thumb: schema.groupAttachments.thumbKey }).from(schema.groupAttachments).where(inArray(schema.groupAttachments.messageId, doomedIds))) { addFile(f.key); addFile(f.thumb); }
+            // Replies to removed messages simply lose their quote.
+            await db.update(schema.groupMessages).set({ replyToId: null }).where(inArray(schema.groupMessages.replyToId, doomedIds));
+            await db.delete(schema.groupMessages).where(inArray(schema.groupMessages.id, doomedIds));
+          }
+          if (groupIds.length) await db.delete(schema.groups).where(inArray(schema.groups.id, groupIds));
+          for (const gid of new Set(doomed.map((d) => d.groupId))) if (!groupIds.includes(gid)) await refreshLastMessage(gid);
+        }
+      }
+
       // 6. People: seed accounts (their sessions, memberships, admin posts and notifications go with them).
       if (seedUserIds.length) {
         await db.delete(schema.unitAdmins).where(inArray(schema.unitAdmins.userId, seedUserIds));
@@ -513,6 +593,7 @@ export async function removeDemoSeed(actorId: string | null = null): Promise<See
         for (const po of await db.select({ cover: schema.posts.coverImage }).from(schema.posts).where(eq(schema.posts.unitId, u.id))) addFile(po.cover);
         for (const ph of await db.select({ key: schema.photos.key }).from(schema.photos).where(eq(schema.photos.unitId, u.id))) addPhotoKey(ph.key);
         for (const ca of await db.select({ photo: schema.carers.photo }).from(schema.carers).where(eq(schema.carers.unitId, u.id))) addFile(ca.photo);
+        for (const f of await db.select({ key: schema.groupAttachments.key, thumb: schema.groupAttachments.thumbKey }).from(schema.groupAttachments).innerJoin(schema.groups, eq(schema.groups.id, schema.groupAttachments.groupId)).where(eq(schema.groups.unitId, u.id))) { addFile(f.key); addFile(f.thumb); }
         await db.delete(schema.slugRedirects).where(eq(schema.slugRedirects.unitId, u.id));
         await db.delete(schema.units).where(eq(schema.units.id, u.id));
       }

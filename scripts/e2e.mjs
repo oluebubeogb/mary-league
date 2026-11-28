@@ -1,6 +1,6 @@
 // End-to-end walkthrough + screenshots. Usage: node scripts/e2e.mjs [baseUrl]
 import { execSync } from "node:child_process";
-try { execSync("redis-cli --scan --pattern 'rl:*' | xargs -r redis-cli del", { stdio: "ignore" }); } catch {}
+try { const r = process.env.REDIS_URL ? `-u ${process.env.REDIS_URL}` : ""; execSync(`redis-cli ${r} --scan --pattern 'rl:*' | xargs -r redis-cli ${r} del`, { stdio: "ignore" }); } catch {}
 import { chromium, devices } from "playwright";
 const BASE = process.argv[2] ?? "http://localhost:3000";
 const OUT = process.env.SHOTS ?? "/workspace/maryleague-shots";

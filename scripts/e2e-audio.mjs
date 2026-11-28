@@ -3,7 +3,7 @@
 import { execSync } from "node:child_process";
 import fs from "node:fs";
 import { chromium } from "playwright";
-try { execSync("redis-cli --scan --pattern 'rl:*' | xargs -r redis-cli del", { stdio: "ignore" }); } catch {}
+try { const r = process.env.REDIS_URL ? `-u ${process.env.REDIS_URL}` : ""; execSync(`redis-cli ${r} --scan --pattern 'rl:*' | xargs -r redis-cli ${r} del`, { stdio: "ignore" }); } catch {}
 const BASE = process.argv[2] ?? "http://localhost:3000";
 const file = process.argv[3] ?? "/tmp/hm.webm";
 const b = await chromium.launch({ channel: "chrome" });

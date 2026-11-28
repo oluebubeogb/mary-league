@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getObject } from "@/lib/storage";
 import { db, schema } from "@/db";
-import { eq } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import { getViewer } from "@/lib/auth";
 import { canManageUnit } from "@/lib/permissions";
 import { getUnit, getRoot } from "@/lib/units";
@@ -29,6 +29,25 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ key:
       isPublic = false;
       const v = await getViewer(); const root = await getRoot();
       if (!(v && (canManageUnit(v, root) || a.voiceUserId === v.id))) return new Response("Not found", { status: 404 });
+    }
+  } else if (key.startsWith("groups/")) {
+    // Chat files: only people who can read the group.
+    isPublic = false;
+    const [a] = await db.select().from(schema.groupAttachments).where(or(eq(schema.groupAttachments.key, key), eq(schema.groupAttachments.thumbKey, key))).limit(1);
+    if (!a) return new Response("Not found", { status: 404 });
+    const { getGroup, accessFor } = await import("@/lib/groups");
+    const g = await getGroup(a.groupId);
+    if (!g || !(await accessFor(await getViewer(), g)).canRead) return new Response("Not found", { status: 404 });
+    if (a.key === key && a.kind !== "image") {
+      const obj = await getObject(key);
+      if (!obj) return new Response("Not found", { status: 404 });
+      const inline = a.kind === "pdf" && req.nextUrl.searchParams.get("dl") !== "1";
+      const ascii = a.name.replace(/[^\x20-\x7e]/g, "_").replace(/"/g, "");
+      return new Response(new Uint8Array(obj.body), { headers: {
+        "Content-Type": a.mime, "Content-Length": String(obj.body.length), "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+        "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(a.name)}`,
+        ...(inline ? {} : { "Content-Security-Policy": "default-src 'none'; sandbox" }),
+      } });
     }
   } else if (key.startsWith("orig/")) {
     return new Response("Not found", { status: 404 });

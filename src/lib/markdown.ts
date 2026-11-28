@@ -57,3 +57,19 @@ export function excerpt(src: string | null | undefined, n = 180): string {
   t = t.replace(/\s+/g, " ").trim();
   return t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t;
 }
+
+const CHAT_SANITIZE: sanitizeHtml.IOptions = {
+  ...SANITIZE,
+  allowedTags: ["p", "br", "strong", "em", "b", "i", "u", "s", "a", "ul", "ol", "li", "blockquote", "code", "pre"],
+  allowedAttributes: { a: ["href", "title", "target", "rel"], ol: ["start"] },
+};
+/** Chat messages: a smaller set of tags (no headings, tables or inline images; files go in attachments). */
+export function cleanChat(src: string | null | undefined, max = 8_000): string {
+  const html = sanitizeHtml(toHtml(src), CHAT_SANITIZE).trim();
+  return html.replace(/^(<p>\s*(<br\s*\/?>)?\s*<\/p>\s*)+$/i, "").replace(/(<p>\s*(<br\s*\/?>)?\s*<\/p>\s*)+$/i, "").slice(0, max);
+}
+/** First http(s) link in a chat message (for the link preview). */
+export function firstLink(html: string): string | null {
+  const m = /href="(https?:\/\/[^"]+)"/i.exec(html) ?? /(https?:\/\/[^\s<>"']+)/i.exec(html.replace(/<[^>]+>/g, " "));
+  return m ? m[1].replace(/&amp;/g, "&").replace(/[).,;:!?]+$/, "") : null;
+}

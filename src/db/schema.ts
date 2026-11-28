@@ -1,6 +1,7 @@
 import {
   pgTable, pgEnum, uuid, text, integer, boolean, timestamp, jsonb, numeric, uniqueIndex, index, primaryKey,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 export const unitLevel = pgEnum("unit_level", ["national", "province", "diocese", "deanery", "parish", "station"]);
 export const userStatus = pgEnum("user_status", ["pending", "verified", "suspended"]);
@@ -393,6 +394,8 @@ export const emailPrefs = pgTable("email_prefs", {
   reminders: text("reminders").$type<EmailMode>().notNull().default("instant"),
   albums: text("albums").$type<EmailMode>().notNull().default("digest"),
   rosary: text("rosary").$type<EmailMode>().notNull().default("digest"),
+  /** Announcements posted by group admins in the member's groups. */
+  groupAnnouncements: text("group_announcements").$type<EmailMode>().notNull().default("instant"),
   allOff: boolean("all_off").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -446,3 +449,92 @@ export type Post = typeof posts.$inferSelect;
 export type Event = typeof events.$inferSelect;
 export type Carer = typeof carers.$inferSelect;
 export type RosaryLanguage = typeof rosaryLanguages.$inferSelect;
+
+// ---------------- Round 7: groups and group chat ----------------
+/**
+ * Every unit has one "unit" group (members = approved members of that unit or any unit below it,
+ * worked out live so joining or leaving a unit is reflected at once). Admins can add "custom" groups
+ * scoped to a unit (choir, executives, youth camp...) with their own members and group admins.
+ */
+export const groups = pgTable("groups", {
+  id: id(),
+  unitId: uuid("unit_id").notNull().references(() => units.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull().default("custom"), // unit | custom
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  avatarImage: text("avatar_image"),
+  createdBy: uuid("created_by"),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  lastMessageAt: timestamp("last_message_at", { withTimezone: true }),
+  createdAt: created(),
+}, (t) => [index("groups_unit").on(t.unitId), uniqueIndex("groups_one_unit_group").on(t.unitId).where(sql`kind = 'unit'`)]);
+
+/** Members of custom groups (and extra group admins / requests). Unit groups don't need rows. */
+export const groupMembers = pgTable("group_members", {
+  groupId: uuid("group_id").notNull().references(() => groups.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  role: text("role").notNull().default("member"), // member | admin
+  status: text("status").notNull().default("active"), // active | pending | declined
+  note: text("note"),
+  decidedBy: uuid("decided_by"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  createdAt: created(),
+}, (t) => [primaryKey({ columns: [t.groupId, t.userId] }), index("group_members_user").on(t.userId, t.status)]);
+
+export const groupMessages = pgTable("group_messages", {
+  id: id(),
+  groupId: uuid("group_id").notNull().references(() => groups.id, { onDelete: "cascade" }),
+  authorId: uuid("author_id").references(() => users.id, { onDelete: "set null" }),
+  kind: text("kind").notNull().default("message"), // message | announcement
+  body: text("body").notNull().default(""), // sanitised HTML
+  replyToId: uuid("reply_to_id"),
+  linkPreview: jsonb("link_preview").$type<LinkPreview | null>(),
+  pinnedAt: timestamp("pinned_at", { withTimezone: true }),
+  pinnedBy: uuid("pinned_by"),
+  editedAt: timestamp("edited_at", { withTimezone: true }),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  createdAt: created(),
+  /** Bumped on any change (edit, reaction, pin, preview) so polling clients pick it up. */
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("group_messages_group").on(t.groupId, t.createdAt), index("group_messages_updated").on(t.groupId, t.updatedAt)]);
+
+export type LinkPreview = { url: string; title: string; description?: string; image?: string | null; siteName?: string };
+
+export const groupAttachments = pgTable("group_attachments", {
+  id: id(),
+  messageId: uuid("message_id").notNull().references(() => groupMessages.id, { onDelete: "cascade" }),
+  groupId: uuid("group_id").notNull(),
+  key: text("key").notNull(), // storage key of the file
+  thumbKey: text("thumb_key"), // image thumbnail or PDF first page (webp)
+  name: text("name").notNull(),
+  mime: text("mime").notNull(),
+  size: integer("size").notNull(),
+  kind: text("kind").notNull(), // image | pdf | docx | xlsx | csv
+  width: integer("width"),
+  height: integer("height"),
+  createdAt: created(),
+}, (t) => [index("group_attachments_message").on(t.messageId), index("group_attachments_key").on(t.key)]);
+
+export const groupReactions = pgTable("group_reactions", {
+  messageId: uuid("message_id").notNull().references(() => groupMessages.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  emoji: text("emoji").notNull(),
+  createdAt: created(),
+}, (t) => [primaryKey({ columns: [t.messageId, t.userId, t.emoji] })]);
+
+/** Where each member has read up to (for unread counts). */
+export const groupReads = pgTable("group_reads", {
+  groupId: uuid("group_id").notNull().references(() => groups.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  lastReadAt: timestamp("last_read_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.groupId, t.userId] })]);
+
+/** Cache of fetched link previews (also remembers failures so we don't refetch). */
+export const linkPreviews = pgTable("link_previews", {
+  url: text("url").primaryKey(),
+  ok: boolean("ok").notNull().default(false),
+  data: jsonb("data").$type<LinkPreview | null>(),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export type Group = typeof groups.$inferSelect;
+export type GroupMessage = typeof groupMessages.$inferSelect;

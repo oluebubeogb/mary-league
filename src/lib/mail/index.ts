@@ -44,23 +44,24 @@ export function isSeedEmail(email: string | null | undefined) {
 }
 
 // ---------- preferences & unsubscribe ----------
-export const PREF_KEYS = ["news", "announcements", "events", "reminders", "albums", "rosary"] as const;
+export const PREF_KEYS = ["news", "announcements", "groupAnnouncements", "events", "reminders", "albums", "rosary"] as const;
 export type PrefKey = (typeof PREF_KEYS)[number];
 export const PREF_LABELS: Record<PrefKey, { label: string; hint: string; icon: string }> = {
   news: { label: "News", hint: "New posts from your units", icon: "news" },
   announcements: { label: "Announcements", hint: "Important notices", icon: "announcement" },
+  groupAnnouncements: { label: "Group announcements", hint: "From group admins in your groups", icon: "group" },
   events: { label: "New events", hint: "When an event is added", icon: "event" },
   reminders: { label: "Event reminders", hint: "The day before an event", icon: "reminder" },
   albums: { label: "Photo albums", hint: "New gallery photos", icon: "album" },
   rosary: { label: "Rosary voices", hint: "New approved recordings", icon: "rosary" },
 };
 export type Prefs = Record<PrefKey, EmailMode> & { allOff: boolean };
-export const DEFAULT_PREFS: Prefs = { news: "instant", announcements: "instant", events: "instant", reminders: "instant", albums: "digest", rosary: "digest", allOff: false };
+export const DEFAULT_PREFS: Prefs = { news: "instant", announcements: "instant", groupAnnouncements: "instant", events: "instant", reminders: "instant", albums: "digest", rosary: "digest", allOff: false };
 
 export async function getPrefs(userId: string): Promise<Prefs> {
   const [p] = await db.select().from(schema.emailPrefs).where(eq(schema.emailPrefs.userId, userId));
   if (!p) return { ...DEFAULT_PREFS };
-  return { news: p.news, announcements: p.announcements, events: p.events, reminders: p.reminders, albums: p.albums, rosary: p.rosary, allOff: p.allOff } as Prefs;
+  return { news: p.news, announcements: p.announcements, groupAnnouncements: p.groupAnnouncements, events: p.events, reminders: p.reminders, albums: p.albums, rosary: p.rosary, allOff: p.allOff } as Prefs;
 }
 export async function savePrefs(userId: string, patch: Partial<Prefs>) {
   const cur = await getPrefs(userId);

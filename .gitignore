@@ -48,3 +48,4 @@ test-results/
 !.env.example
 dump.rdb
 .mail-outbox/
+scratch/

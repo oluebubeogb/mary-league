@@ -327,3 +327,56 @@ export const CARERS: { id: string; unit: UnitKey; role: "chaplain" | "matron"; t
 ];
 
 export const ROSARY_DIALECT = { code: "ig-umuahia", name: "Umuahia", nativeName: "Igbo Umuahia", parentCode: "ig", aliases: ["umuahia igbo", "igbo umuahia", "igbo (umuahia)"] };
+
+// ---------- Groups & chat (round 7) ----------
+export type SeedGroupKey = "national" | "owerri" | "umuahia" | "execs" | "choir" | "camp";
+/** Custom groups. Unit groups (national, owerri, umuahia) exist automatically. */
+export const GROUPS: { key: Exclude<SeedGroupKey, "national" | "owerri" | "umuahia">; unit: UnitKey; name: string; description: string; admins: string[]; members: string[]; pending?: { username: string; note: string }[] }[] = [
+  { key: "execs", unit: "national", name: "National Executives", description: "National and provincial officers: planning the National Assembly, reports and finance. Minutes and documents are shared here.", admins: ["natadmin"], members: ["owerriadmin", "umuahiaadmin"] },
+  { key: "choir", unit: "owerri", name: "Owerri Province Choir", description: "Mary League voices from across Owerri Province. Rehearsal times, song lists and recordings for the provincial rally.", admins: ["owerriadmin"], members: ["theresaadmin", "adaeze.k", "ihuoma.a", "oluchi.n", "chinelo.u"] },
+  { key: "camp", unit: "umuahia", name: "Umuahia Youth Camp 2026", description: "Everything about the diocesan youth camp at the Pastoral Centre, 14 to 17 December: programme, packing list, rides and prayers.", admins: ["umuahiaadmin", "materdeiadmin"], members: ["urbanadmin", "adaeze.k", "chinelo.u", "ebere.o", "nneka.i", "ihuoma.a", "oluchi.n"], pending: [{ username: "kamsi.e", note: "Please can I come? My mummy has agreed and I will pay my camp fee this Sunday." }] },
+];
+
+export type SeedChat = {
+  id: string; group: SeedGroupKey; by: string; minsAgo: number; html: string; kind?: "announcement"; replyTo?: string; pin?: boolean;
+  reactions?: [string, string[]][]; image?: string; pdf?: { name: string; title: string; lines: string[] }; csv?: { name: string; rows: string[][] };
+  preview?: { url: string; title: string; description: string; siteName: string };
+};
+const H = 60, D = 24 * 60;
+export const CHATS: SeedChat[] = [
+  // National (unit group)
+  { id: "n1", group: "national", by: "natadmin", minsAgo: 3 * D + 2 * H, kind: "announcement", pin: true, html: "<p><strong>Welcome to the new Mary League groups!</strong> 💙</p><p>Every unit now has its own group, and everyone in the unit is in it automatically. Please be kind, keep it about the League, and pray for one another. Admins can pin up to three important messages at the top.</p>", reactions: [["🙏", ["owerriadmin", "umuahiaadmin", "theresaadmin", "adaeze.k"]], ["❤️", ["materdeiadmin", "oluchi.n"]]] },
+  { id: "n2", group: "national", by: "owerriadmin", minsAgo: 3 * D + H, replyTo: "n1", html: "<p>Thank you, Ma! Owerri Province is ready. Our girls are already asking about the choir group.</p>" },
+  { id: "n3", group: "national", by: "umuahiaadmin", minsAgo: 2 * D + 5 * H, html: "<p>Sharing the Holy Father’s message for young people. Good for our Saturday meetings 👇</p><p><a href=\"https://www.vatican.va/content/vatican/en.html\">https://www.vatican.va/content/vatican/en.html</a></p>", preview: { url: "https://www.vatican.va/content/vatican/en.html", title: "The Holy See", description: "The official website of the Holy See: documents, homilies and messages of the Holy Father.", siteName: "vatican.va" } },
+  { id: "n4", group: "national", by: "adaeze.k", minsAgo: 2 * D + 4 * H, html: "<p>Good morning sisters! Mater Dei girls say hello 👋🏾</p>", reactions: [["👍", ["natadmin", "ihuoma.a"]]] },
+  { id: "n5", group: "national", by: "natadmin", minsAgo: 50, html: "<p>Reminder: the <strong>national rosary</strong> is this Saturday at 4 pm. Each province leads one decade:</p><ol><li>Owerri: Joyful mysteries</li><li>Onitsha: Luminous</li><li>Lagos: Sorrowful</li></ol>" },
+  // Owerri Province (unit group)
+  { id: "o1", group: "owerri", by: "owerriadmin", minsAgo: 2 * D + 3 * H, kind: "announcement", pin: true, image: "rosary-relay", html: "<p><strong>Rosary Relay photos are in!</strong> Thank you to every parish that walked with Our Lady last Saturday. More pictures are in the gallery.</p>", reactions: [["🎉", ["theresaadmin", "adaeze.k", "chinelo.u", "oluchi.n", "ihuoma.a"]], ["❤️", ["natadmin", "umuahiaadmin"]]] },
+  { id: "o2", group: "owerri", by: "theresaadmin", minsAgo: 2 * D + 2 * H, replyTo: "o1", html: "<p>Our girls look so lovely in blue! St Theresa’s will bring more girls next year.</p>" },
+  { id: "o3", group: "owerri", by: "oluchi.n", minsAgo: 2 * D + 2 * H - 4, html: "<p>I’m in the second picture 😄</p>", reactions: [["😂", ["ihuoma.a", "theresaadmin"]]] },
+  { id: "o4", group: "owerri", by: "umuahiaadmin", minsAgo: 6 * H, html: "<p>Umuahia Diocese will host the provincial rally in February. Details soon, please keep us in your prayers 🙏🏾</p>" },
+  // Umuahia Diocese (unit group)
+  { id: "u1", group: "umuahia", by: "umuahiaadmin", minsAgo: D + 7 * H, kind: "announcement", pin: true, html: "<p><strong>Youth camp registration is open</strong> until 7 December. Camp fee is ₦5,000 (includes feeding and T-shirt). Give your name to your parish admin.</p><p>The full programme is attached.</p>", pdf: { name: "Youth Camp 2026 - Programme.pdf", title: "Umuahia Youth Camp 2026", lines: ["Mary League Girls, Diocese of Umuahia", "Pastoral Centre, Umuahia · 14 to 17 December 2026", "", "Day 1 (Mon): Arrival, registration, opening Mass, rosary at the grotto", "Day 2 (Tue): Talks on prayer and purity, crafts, evening adoration", "Day 3 (Wed): Leadership workshop, sports, cultural night", "Day 4 (Thu): Closing Mass, prizes, departure", "", "Bring: Bible, rosary, white veil, light-blue uniform, toiletries, cup and plate.", "Camp fee: N5,000 per girl. Ask your parish admin for the consent form."] }, reactions: [["🙏", ["materdeiadmin", "urbanadmin"]], ["🎉", ["adaeze.k", "chinelo.u", "ebere.o", "nneka.i"]]] },
+  { id: "u2", group: "umuahia", by: "ebere.o", minsAgo: D + 6 * H, replyTo: "u1", html: "<p>Can girls from the out-stations come too?</p>" },
+  { id: "u3", group: "umuahia", by: "umuahiaadmin", minsAgo: D + 6 * H - 10, replyTo: "u2", html: "<p>Yes! Every Mary League girl in the diocese is welcome. Out-station girls register through their parish.</p>", reactions: [["❤️", ["ebere.o"]]] },
+  { id: "u4", group: "umuahia", by: "materdeiadmin", minsAgo: 3 * H, html: "<p>Mater Dei has <strong>23 girls</strong> registered so far. Ride from the cathedral leaves at 7 am on the 14th.</p>" },
+  { id: "u5", group: "umuahia", by: "nneka.i", minsAgo: 2 * H, html: "<p>Is there a list of what to pack? 🎒</p>" },
+  { id: "u6", group: "umuahia", by: "chinelo.u", minsAgo: 2 * H - 3, replyTo: "u5", html: "<p>It’s on the last page of the programme above 👆🏾</p>", reactions: [["👍", ["nneka.i"]]] },
+  // National Executives (custom)
+  { id: "e1", group: "execs", by: "natadmin", minsAgo: 4 * D, kind: "announcement", pin: true, html: "<p><strong>National Assembly, 20 to 22 March, Abuja.</strong> Each province sends four delegates. Please send names before 31 January.</p>" },
+  { id: "e2", group: "execs", by: "owerriadmin", minsAgo: 3 * D + 20 * H, html: "<p>Here are Owerri’s delegates so far.</p>", csv: { name: "owerri-delegates.csv", rows: [["Name", "Diocese", "Office", "Phone"], ["Chinyere Okafor", "Owerri", "Provincial President", "0803 000 0001"], ["Nkechi Ugwu", "Umuahia", "Diocesan President", "0803 000 0002"], ["Uchechi Anyanwu", "Umuahia", "Parish Coordinator", "0803 000 0003"]] } },
+  { id: "e3", group: "execs", by: "umuahiaadmin", minsAgo: 3 * D + 18 * H, replyTo: "e2", html: "<p>Thank you. Umuahia will confirm the fourth delegate after our council meeting on Saturday.</p>" },
+  { id: "e4", group: "execs", by: "natadmin", minsAgo: 5 * H, html: "<p>Draft budget review on <em>Tuesday, 7 pm</em> by phone. I’ll send the link here.</p>", reactions: [["👍", ["owerriadmin", "umuahiaadmin"]]] },
+  // Owerri Province Choir (custom)
+  { id: "c1", group: "choir", by: "owerriadmin", minsAgo: 2 * D + 8 * H, pin: true, html: "<p><strong>Rehearsals:</strong> every Saturday, 2 pm, Assumpta Cathedral hall.</p><ul><li>Sopranos: front row</li><li>Altos: bring your folders</li></ul>" },
+  { id: "c2", group: "choir", by: "theresaadmin", minsAgo: 2 * D + 6 * H, image: "choir-members", html: "<p>Last Saturday’s rehearsal. The new robes are beautiful!</p>", reactions: [["❤️", ["adaeze.k", "ihuoma.a", "oluchi.n", "owerriadmin"]]] },
+  { id: "c3", group: "choir", by: "ihuoma.a", minsAgo: 2 * D + 5 * H, html: "<p>Can we sing <em>Ave Maria</em> (Schubert) for the rally? 🎶</p>" },
+  { id: "c4", group: "choir", by: "owerriadmin", minsAgo: 2 * D + 4 * H, replyTo: "c3", html: "<p>Yes! And <em>Salve Regina</em> in Igbo. Practise the alto line at home please.</p>", reactions: [["🎉", ["ihuoma.a", "adaeze.k"]]] },
+  { id: "c5", group: "choir", by: "adaeze.k", minsAgo: 40, html: "<p>I’ll bring my keyboard on Saturday 🎹</p>" },
+  // Umuahia Youth Camp 2026 (custom)
+  { id: "y1", group: "camp", by: "umuahiaadmin", minsAgo: D + 9 * H, kind: "announcement", pin: true, html: "<p><strong>Welcome, campers!</strong> This group is for everything about the camp. Ask any question here. Parents can talk to your parish admin.</p>", reactions: [["🙏", ["materdeiadmin", "ebere.o", "nneka.i"]], ["🎉", ["adaeze.k", "chinelo.u", "oluchi.n"]]] },
+  { id: "y2", group: "camp", by: "materdeiadmin", minsAgo: D + 3 * H, image: "girl-candle", html: "<p>We’ll end each night with candlelight prayer at the grotto 🕯️</p>", reactions: [["❤️", ["chinelo.u", "nneka.i", "ihuoma.a"]]] },
+  { id: "y3", group: "camp", by: "oluchi.n", minsAgo: 4 * H, html: "<p>Who is bringing a guitar? 🎸</p>" },
+  { id: "y4", group: "camp", by: "urbanadmin", minsAgo: 4 * H - 15, replyTo: "y3", html: "<p>The deanery will bring two, and the sound system.</p>" },
+  { id: "y5", group: "camp", by: "chinelo.u", minsAgo: 25, html: "<p>Counting down the days! ✨</p>" },
+];

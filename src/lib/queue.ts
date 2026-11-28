@@ -4,7 +4,8 @@ import { getRedis } from "./redis";
 export const QUEUE_NAME = "mlg";
 export type JobName =
   | "photo.process" | "audio.process" | "moderate" | "ai.altText" | "ai.tts" | "ai.translate" | "approvals.escalate"
-  | "email.send" | "email.activity" | "email.digest" | "email.reminders";
+  | "email.send" | "email.activity" | "email.digest" | "email.reminders"
+  | "chat.linkPreview" | "chat.announce";
 
 const g = globalThis as unknown as { __queue?: Queue | null };
 

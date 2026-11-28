@@ -10,7 +10,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build && npm prune --omit=dev --no-audit --no-fund
 
 FROM node:24-bookworm-slim AS run
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certificates tini curl \
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg poppler-utils ca-certificates tini curl \
   && rm -rf /var/lib/apt/lists/* \
   && mkdir -p /data/media && chown -R node:node /data
 WORKDIR /app

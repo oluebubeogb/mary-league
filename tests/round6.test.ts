@@ -62,7 +62,7 @@ describe("seed and tokens", () => {
   });
   it("defaults: news/events instant, albums digest; reset window clamped to 30-60", () => {
     expect(DEFAULT_PREFS.news).toBe("instant"); expect(DEFAULT_PREFS.events).toBe("instant"); expect(DEFAULT_PREFS.albums).toBe("digest");
-    expect(PREF_KEYS).toHaveLength(6);
+    expect(PREF_KEYS).toHaveLength(7); // round 7 added group announcements
     const prev = process.env.PASSWORD_RESET_MINUTES;
     process.env.PASSWORD_RESET_MINUTES = "500"; expect(emailResetMinutes()).toBe(60);
     process.env.PASSWORD_RESET_MINUTES = "5"; expect(emailResetMinutes()).toBe(30);

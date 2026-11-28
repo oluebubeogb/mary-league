@@ -1,6 +1,7 @@
 "use client";
 import { startTransition, useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
+import { useRouter } from "next/navigation";
 import type { ActionState } from "@/lib/guard";
 
 type Action = (prev: ActionState, fd: FormData) => Promise<ActionState>;
@@ -16,7 +17,9 @@ export function ActionForm({ action, children, submit = "Save", className = "spa
 }) {
   const [state, formAction, pending] = useActionState(action, null);
   const ref = useRef<HTMLFormElement>(null);
+  const router = useRouter();
   useEffect(() => { if (state?.ok && resetOnSuccess) ref.current?.reset(); }, [state, resetOnSuccess]);
+  useEffect(() => { if (state?.ok && state.redirect) router.push(state.redirect); }, [state, router]);
   return (
     // With JS we submit by hand so React does not clear the fields when the server returns an error.
     <form ref={ref} action={formAction} className={className} onSubmit={(e) => {

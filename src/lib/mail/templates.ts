@@ -177,10 +177,12 @@ export function passwordChangedEmail(app: string, o: { name: string; when: Date;
   return { subject, html, text, preheader };
 }
 
-export type ActivityKind = "news" | "announcement" | "event" | "reminder" | "album" | "rosary";
+export type ActivityKind = "news" | "announcement" | "event" | "reminder" | "album" | "rosary" | "group";
 export type ActivityItem = {
   kind: ActivityKind; unitName: string; title: string; summary: string; url: string; imageUrl?: string | null;
   startsAt?: Date | null; endsAt?: Date | null; allDay?: boolean; venue?: string | null; photoCount?: number; when?: Date | null;
+  /** Group announcements: who posted it. */
+  authorName?: string | null;
 };
 const KIND: Record<ActivityKind, { icon: string; label: string; verb: string; cta: string }> = {
   news: { icon: "news", label: "News", verb: "New post", cta: "Read the news" },
@@ -189,6 +191,7 @@ const KIND: Record<ActivityKind, { icon: string; label: string; verb: string; ct
   reminder: { icon: "reminder", label: "Tomorrow", verb: "Reminder", cta: "See the event" },
   album: { icon: "album", label: "Gallery", verb: "New photos", cta: "See the photos" },
   rosary: { icon: "rosary", label: "Rosary", verb: "New rosary voice", cta: "Pray along" },
+  group: { icon: "announcement", label: "Group announcement", verb: "Group announcement", cta: "Open the group" },
 };
 function eventWhen(i: ActivityItem) {
   if (!i.startsAt) return "";
@@ -214,11 +217,12 @@ ${i.summary ? `<p class="t-muted" style="margin:0;font-family:${SANS};font-size:
 
 export function activityEmail(app: string, o: { name: string; item: ActivityItem; footer: Footer }): Rendered {
   const i = o.item; const k = KIND[i.kind];
-  const subject = i.kind === "reminder" ? `Tomorrow: ${i.title}` : i.kind === "album" ? `New photos from ${i.unitName}: ${i.title}` : i.kind === "event" ? `New event: ${i.title}` : i.kind === "rosary" ? `A new voice for the rosary in ${i.unitName}` : `${i.kind === "announcement" ? "📣 " : ""}${i.title}`;
+  const subject = i.kind === "reminder" ? `Tomorrow: ${i.title}` : i.kind === "album" ? `New photos from ${i.unitName}: ${i.title}` : i.kind === "event" ? `New event: ${i.title}` : i.kind === "rosary" ? `A new voice for the rosary in ${i.unitName}` : i.kind === "group" ? `📣 ${i.unitName}: ${i.title}` : `${i.kind === "announcement" ? "📣 " : ""}${i.title}`;
   const intro = i.kind === "reminder" ? `A little reminder, ${esc(o.name)}: this is happening <strong>tomorrow</strong>.`
     : i.kind === "event" ? `${esc(i.unitName)} has added a new event, ${esc(o.name)}. Save the date!`
     : i.kind === "album" ? `${esc(i.unitName)} has shared new photos, ${esc(o.name)}.`
     : i.kind === "rosary" ? `A new recording of the rosary prayers is ready in ${esc(i.unitName)}.`
+    : i.kind === "group" ? `${i.authorName ? `${esc(i.authorName)} posted` : "There is"} a new announcement in <strong>${esc(i.unitName)}</strong>, ${esc(o.name)}.`
     : `${i.kind === "announcement" ? "An announcement" : "News"} from ${esc(i.unitName)}, ${esc(o.name)}.`;
   const preheader = i.summary ? i.summary.slice(0, 120) : `${k.verb} from ${i.unitName}`;
   const body = badge(app, k.icon, k.verb) + para(intro) + itemCard(app, i, true) + button(i.url, k.cta);
@@ -231,11 +235,11 @@ export function digestEmail(app: string, o: { name: string; items: ActivityItem[
   const n = o.items.length;
   const subject = `Your Mary League digest: ${n} new ${n === 1 ? "update" : "updates"}`;
   const preheader = o.items.slice(0, 3).map((i) => i.title).join(" · ");
-  const order: ActivityKind[] = ["announcement", "news", "event", "album", "rosary", "reminder"];
+  const order: ActivityKind[] = ["announcement", "group", "news", "event", "album", "rosary", "reminder"];
   const groups = order.map((kind) => ({ kind, items: o.items.filter((i) => i.kind === kind) })).filter((g) => g.items.length);
   const body = badge(app, "sparkles", "Your digest") + h1(`Here's what's new, ${esc(o.name)}`) +
     para(`${n} new ${n === 1 ? "update" : "updates"} from your parish, diocese, province and the whole Mary League.`, { muted: true }) +
-    groups.map((g) => `<p class="t-head" style="margin:22px 0 10px;font-family:${SERIF};font-size:19px;font-weight:600;color:${C.navy};"><img src="${asset(app, `icon-${KIND[g.kind].icon}.png`)}" width="26" height="26" alt="" style="vertical-align:middle;border:0;border-radius:8px;margin-right:8px;">${g.kind === "album" ? "Photos" : g.kind === "news" ? "News" : g.kind === "event" ? "Events" : g.kind === "announcement" ? "Announcements" : g.kind === "rosary" ? "Rosary" : "Reminders"}</p>` + g.items.map((i) => itemCard(app, { ...i, imageUrl: g.kind === "album" ? i.imageUrl : null }, false)).join("")).join("") +
+    groups.map((g) => `<p class="t-head" style="margin:22px 0 10px;font-family:${SERIF};font-size:19px;font-weight:600;color:${C.navy};"><img src="${asset(app, `icon-${KIND[g.kind].icon}.png`)}" width="26" height="26" alt="" style="vertical-align:middle;border:0;border-radius:8px;margin-right:8px;">${g.kind === "album" ? "Photos" : g.kind === "news" ? "News" : g.kind === "event" ? "Events" : g.kind === "announcement" ? "Announcements" : g.kind === "group" ? "Group announcements" : g.kind === "rosary" ? "Rosary" : "Reminders"}</p>` + g.items.map((i) => itemCard(app, { ...i, imageUrl: g.kind === "album" ? i.imageUrl : null }, false)).join("")).join("") +
     button(app, "Visit the Mary League");
   const html = layout(app, { preheader, title: subject, body, footer: o.footer });
   const text = `Here's what's new, ${o.name}\n\n` + o.items.map((i) => `* ${KIND[i.kind].label} · ${i.unitName}: ${i.title}${i.startsAt ? ` (${eventWhen(i)})` : ""}\n  ${i.url}`).join("\n") + textFooter(o.footer);

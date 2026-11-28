@@ -1,10 +1,10 @@
-import { Newspaper, Megaphone, CalendarHeart, BellRing, Images, Flower2, MailCheck, Zap, Inbox, BellOff, MailWarning } from "lucide-react";
+import { Newspaper, Megaphone, CalendarHeart, BellRing, Images, Flower2, MailCheck, Zap, Inbox, BellOff, MailWarning, MessagesSquare } from "lucide-react";
 import { ActionForm } from "@/components/ActionForm";
 import { IconTitle } from "@/components/ui/Label";
 import { saveEmailPrefsAction } from "@/app/actions/email";
 import { PREF_KEYS, PREF_LABELS, type Prefs } from "@/lib/mail";
 
-const ICONS = { news: Newspaper, announcements: Megaphone, events: CalendarHeart, reminders: BellRing, albums: Images, rosary: Flower2 };
+const ICONS = { news: Newspaper, announcements: Megaphone, groupAnnouncements: MessagesSquare, events: CalendarHeart, reminders: BellRing, albums: Images, rosary: Flower2 };
 const MODES = [
   { v: "instant", label: "Instant", Icon: Zap },
   { v: "digest", label: "Daily digest", Icon: Inbox },

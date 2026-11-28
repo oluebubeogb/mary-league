@@ -14,7 +14,7 @@ import { languageLabel } from "@/lib/rosary-server";
 import { activityEmail, digestEmail, type ActivityItem, type ActivityKind } from "./templates";
 import { appUrl, footerFor, getPrefs, isSeedEmail, queueEmail, type PrefKey } from "./index";
 
-export const PREF_FOR: Record<ActivityKind, PrefKey> = { news: "news", announcement: "announcements", event: "events", reminder: "reminders", album: "albums", rosary: "rosary" };
+export const PREF_FOR: Record<ActivityKind, PrefKey> = { news: "news", announcement: "announcements", event: "events", reminder: "reminders", album: "albums", rosary: "rosary", group: "groupAnnouncements" };
 
 /** Fire-and-forget hook used by the content actions. Never throws into the caller. */
 export async function queueActivity(kind: ActivityKind, targetId: string, opts: { delaySec?: number } = {}) {

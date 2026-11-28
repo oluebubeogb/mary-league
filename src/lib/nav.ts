@@ -2,7 +2,7 @@
 export const UNIT_SECTIONS = ["about", "history", "patron", "news", "events", "gallery", "prayers", "rosary", "manage"] as const;
 
 /** Top-level app routes that are not unit pages; the header uses the remembered unit there. */
-export const NON_UNIT_ROUTES = new Set(["account", "admin", "login", "signup", "logout", "interests", "privacy", "offline", "rosary", "media", "api", "notifications"]);
+export const NON_UNIT_ROUTES = new Set(["account", "admin", "login", "signup", "logout", "interests", "privacy", "offline", "rosary", "media", "api", "notifications", "groups", "forgot-password", "reset-password", "unsubscribe"]);
 
 export const UNIT_COOKIE = "mlg_unit";
 export const SCOPE_COOKIE = "mlg_scope";

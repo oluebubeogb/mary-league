@@ -293,6 +293,27 @@ How sending works: every message is first written to the `email_outbox` table, t
 
 Email images live in `public/email/` (PNG/JPG, because many mail apps can't show SVG or WebP; rebuild with `npx tsx scripts/email-assets.tsx`). Uploaded photos are served to mail apps as JPEG via `/media/<key>?fmt=jpg`. Templates are in `src/lib/mail/templates.ts`.
 
+## Groups and chat
+
+**Groups** (`/groups`, in the main nav; an icon in compact mode):
+- **Unit groups:** every unit has one, created automatically (migration `0005` backfills existing units; new units get theirs when they are created). Members are never stored: anyone approved in the unit *or any unit below it*, plus the admins of those units, is in the group, so joining or leaving a unit adds or removes her straight away. The unit's admins (and admins above) run it.
+- **Custom groups** (choir, executives, youth camp…): created by an admin of the unit they belong to, or of any unit above (`/groups/new`). The creator becomes a group admin. Group admins add members by username, make or remove other admins, approve or decline join requests, edit details, and archive the group (read-only). Unit admins above can always manage it and can delete it.
+- **Discover:** verified members can browse and search every group (name, unit, member count, description; the messages stay private). Search uses `ILIKE` plus `pg_trgm` similarity, so partial names and small typos match. Custom groups have **Ask to join** with an optional note; the group's admins get a notification, and she is notified when they approve or decline. Unit groups point to the unit to join instead.
+
+**Chat** (`/groups/<id>`):
+- Rich text with the TipTap editor (bold, italics, strike, lists, quotes, code, links). Enter sends on a computer, Shift+Enter (or Enter on phones) adds a line. Stored HTML is sanitised again on the server (no images, scripts or headings in messages).
+- **Attachments:** photos (JPEG/PNG/WebP/GIF, re-encoded to WebP with a thumbnail, EXIF stripped), PDF (first-page preview with `pdftoppm` from poppler-utils, which the Dockerfile now installs; otherwise an icon), Word `.docx`, Excel `.xlsx` and `.csv`. Types are checked from the file's bytes, not its name. Up to 6 files per message, `CHAT_MAX_FILE_MB` each (default 15). Files go through the normal storage (disk or S3) under `groups/<groupId>/` and are served by `/media/…` only to people who can read the group (private, no-store; Office/CSV files download as attachments). Drag and drop and paste work too.
+- **Link previews** are fetched by the worker (`chat.linkPreview`), never by the browser: http/https on ports 80/443 only, no credentials, every DNS answer must be a public address (loopback, private, link-local, CGNAT, benchmark, multicast, ULA and IPv4-mapped private addresses are refused), the connection is pinned to the checked address (no DNS rebinding), redirects are followed by hand (max 3, each re-checked), 5 s timeout, 512 KB cap, HTML only. The preview image is fetched the same way and stored as a small WebP. Results are cached in `link_previews` (a week; failures a day). Note: on networks whose DNS returns fake private addresses (some sandboxes and proxies) previews are simply not shown.
+- **Replies** (with a quote you can tap to jump to), **reactions** (🙏 ❤️ 👍 😂 🎉 😮), **delete** (authors; group admins for any message), **copy**.
+- **Pins:** group admins can pin up to **3** messages; they show in a bar at the top that cycles through them.
+- **Announcements:** only group admins (the megaphone button). They are highlighted in gold, every member gets an in-app notification, and members are emailed by their new **Group announcements** preference (Instant / Daily digest / Off, under My account → Email updates; default Instant). Same rules as other activity email: one-click unsubscribe, the author and suspended accounts are skipped, seed accounts never get email, and announcements created by the demo seed never send anything.
+- **Unread counts** per group (in My groups and the tab badge), cleared when she opens the chat. The chat polls every 4 seconds while the tab is visible (paused in the background), so it works behind any proxy without websockets.
+- Rate limit: 30 messages a minute per person. State-changing API calls check the request's Origin.
+
+API (used by the chat screen): `GET/POST /api/groups/<id>/messages` (`?since=` for polling, `?before=` for older pages; POST is multipart), `PATCH/DELETE /api/groups/<id>/messages/<messageId>` (react, pin, unpin, edit, delete), `POST /api/groups/<id>/read`, `GET /api/groups/unread`.
+
+**Demo content:** the seed now also creates three custom groups (National Executives, Owerri Province Choir, Umuahia Youth Camp 2026 with a pending join request) and conversations in those and in the National, Owerri Province and Umuahia Diocese groups: replies, reactions, pinned announcements, photos, a PDF programme and a CSV. Everything is tracked and removed by **Remove demo content**; nothing is emailed.
+
 ## Project layout
 
 ```
@@ -303,8 +324,21 @@ src/lib               permissions, approval routing, moderation, storage, AI, ro
 src/worker            BullMQ worker and jobs
 src/seed              units.json (provinces/dioceses), rosary texts, seed scripts, demo-data.ts (demo content)
 public/seed           demo photos (WebP) and CREDITS.md
+src/app/groups        groups list, chat, group info, new group (src/components/groups for the chat UI)
+src/app/api/groups    chat API (messages, reactions, pins, read state)
 tests                 vitest unit + integration tests
 ```
+
+## Upgrading an existing install (round 7, 29 November 2026)
+
+```bash
+npm install          # no new packages this round
+npm run db:migrate   # drizzle/0005_groups_chat.sql
+# optional: CHAT_MAX_FILE_MB=15 (app). Rebuild the Docker image so poppler-utils (PDF previews) is installed.
+# restart the app AND the worker (new jobs: chat.linkPreview, chat.announce)
+```
+
+Migration `0005_groups_chat` enables the `pg_trgm` extension (a trusted extension: the database owner can create it; on a managed Postgres that refuses, run `CREATE EXTENSION pg_trgm;` as an admin first), adds `groups`, `group_members`, `group_messages`, `group_attachments`, `group_reactions`, `group_reads` and `link_previews`, adds `email_prefs.group_announcements` (default `instant`), and creates a unit group for every existing unit. Nothing existing changes. `groups`, `bible`, `readings` and `lectionary` are now reserved unit addresses. If the demo content is loaded, remove it and load it again to get the demo groups and chats.
 
 ## Upgrading an existing install (round 6, 28 November 2026)
 

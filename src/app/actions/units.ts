@@ -95,6 +95,8 @@ export async function createChildUnitAction(_: ActionState, fd: FormData): Promi
         id, level, name, slug, parentId: parent!.id, path: `${parent!.path}${id}/`, depth: parent!.depth + 1,
         patron: str(fd, "patron") || null, createdBy: viewer.id,
       });
+      // Every unit gets its own group (members follow unit membership automatically).
+      await tx.insert(schema.groups).values({ unitId: id, kind: "unit", name, description: `Everyone in ${name} and the units below it.`, createdBy: viewer.id }).onConflictDoNothing();
       if (admin) {
         await tx.insert(schema.unitAdmins).values({ unitId: id, userId: admin.id, appointedBy: viewer.id });
         if (admin.status === "pending") await tx.update(schema.users).set({ status: "verified" }).where(eq(schema.users.id, admin.id));

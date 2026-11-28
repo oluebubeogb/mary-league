@@ -27,6 +27,8 @@ export async function runJob(name: JobName | string, data: Record<string, unknow
     case "email.activity": return (await import("@/lib/mail/activity")).fanOutActivity(data.kind as never, data.targetId as string);
     case "email.reminders": return (await import("@/lib/mail/activity")).sendEventReminders();
     case "email.digest": return (await import("@/lib/mail/activity")).sendDigests();
+    case "chat.linkPreview": return (await import("@/lib/chat")).attachLinkPreview(data.messageId as string, data.url as string);
+    case "chat.announce": return (await import("@/lib/mail/group")).sendGroupAnnouncement(data.messageId as string);
     default: throw new Error(`Unknown job ${name}`);
   }
 }
