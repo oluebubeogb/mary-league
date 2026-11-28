@@ -345,6 +345,21 @@ export const notifications = pgTable("notifications", {
   createdAt: created(),
 }, (t) => [index("notifications_user").on(t.userId, t.createdAt)]);
 
+/**
+ * Everything the optional demo seed created, one row per item, so "Remove demo content" deletes exactly
+ * that and nothing else. `key` is stable (re-running Load skips keys already present); `ref` is the id,
+ * storage key or code of the thing that was created; `meta` holds previous values to restore.
+ */
+export const seedItems = pgTable("seed_items", {
+  id: id(),
+  batch: text("batch").notNull().default("demo"),
+  key: text("key").notNull().unique(),
+  kind: text("kind").notNull(),
+  ref: text("ref").notNull(),
+  meta: jsonb("meta"),
+  createdAt: created(),
+}, (t) => [index("seed_items_kind").on(t.kind)]);
+
 export type Unit = typeof units.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type Membership = typeof memberships.$inferSelect;

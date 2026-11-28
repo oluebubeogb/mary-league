@@ -62,6 +62,7 @@ node scripts/e2e-auth.mjs        # sign-up/sign-in by username, email, phone; en
 node scripts/e2e-round2.mjs      # header unit filter + scope, unified nav, rich text, per-unit rosary audio, languages/dialects,
                                  # higher-admin powers, interests, rosary layout (run after e2e-auth.mjs)
 node scripts/screens-round2.mjs http://localhost:3000 ./screens   # key-page screenshots
+node scripts/e2e-round5.mjs      # demo seed: load/remove, unit pages and images, seed admins (needs DATABASE_URL, MEDIA_DIR, E2E_SUPER_USER/PASSWORD)
 ```
 
 `e2e.mjs` / `e2e-audio.mjs` sign in as the super-admin `oluebube` (override with `E2E_SUPER_USER`): create that account first by signing up, and pass its password as `E2E_SUPER_PASSWORD`. `e2e-round2.mjs` uses `chiamaka` / `lovely-pass-123` as created by `e2e-auth.mjs`, plus the demo accounts. `e2e-auth.mjs` expects `chiamaka` to be in `SUPER_ADMIN_USERNAME` (and not registered yet).
@@ -225,6 +226,40 @@ The four starting pictures (Faith, Tech, Wellbeing, Leadership) are already in p
 
 Every long text box (page content, news posts, event details, interest descriptions, about pages) is a rich text editor with undo/redo, bold, italic, strike, headings, lists, quotes and links. Pasting Markdown turns it into formatting. Content is stored as sanitised HTML; older Markdown content still displays correctly and becomes HTML the next time it is saved. Comments and prayer requests stay plain text.
 
+## Demo content (optional seed)
+
+Realistic sample content for the **national page**, **Owerri Ecclesiastical Province** and the **Diocese of Umuahia**, plus a sample deanery and two parishes in Umuahia (Umuahia Urban Deanery, Mater Dei Cathedral Parish, St. Theresa's Parish). All people, parishes and events are invented. It adds rich-text news, upcoming and past events with venues (dates are relative to the day you load it), photo albums, prayer requests, comments, chaplain/matron contacts, unit pictures and covers, about text, and an Igbo (Umuahia) rosary dialect. No audio is seeded.
+
+**Load or remove from the site:** sign in as an env super-admin (a username in `SUPER_ADMIN_USERNAME`) and open **Admin → Demo content**. It shows whether the demo is loaded, with counts, and has *Load* and *Remove* (Remove asks for confirmation). Other admins, including national admins, do not see the tab and get a 404 on the page; the server actions check the live env list again on every call.
+
+**From the command line** (needs `DATABASE_URL`, and the same `MEDIA_DIR`/S3 settings as the app):
+
+```bash
+npm run seed:demo          # load (safe to run again: nothing is duplicated)
+npm run seed:demo:remove   # remove exactly what it created
+```
+
+How it works: every row, file and edit the seed makes is recorded in the `seed_items` table. *Load* skips what is already recorded. *Remove* deletes the seed accounts, the units the seed created, its content, photos and uploaded files, and puts back anything it only filled in on an existing unit (the national about/history/patron placeholder text, and a blank tagline, picture or cover). Things your own admins did to existing units after loading are left alone, and a unit the seed created is kept if other units or members have since joined it (Remove says so). Posts, albums, photos, events, comments and prayers that a *seed account* created are removed along with it.
+
+Accounts (password for all: `P@ssw0rd`; sign in with the username or the email `<username>-seed@beuden.com.ng`):
+
+| Username | Role and unit |
+|---|---|
+| `natadmin` | admin, national |
+| `owerriadmin` | admin, Owerri Ecclesiastical Province |
+| `umuahiaadmin` | admin, Diocese of Umuahia |
+| `urbanadmin` | admin, Umuahia Urban Deanery (sample) |
+| `materdeiadmin` | admin, Mater Dei Cathedral Parish (sample) |
+| `theresaadmin` | admin, St. Theresa's Parish (sample) |
+| `adaeze.k`, `chinelo.u`, `ebere.o`, `nneka.i` | members of Mater Dei Cathedral Parish |
+| `ihuoma.a`, `oluchi.n`, `kamsi.e`, `ugochi.m` | members of St. Theresa's Parish |
+
+Seed accounts are normal verified accounts and are never super-admins: loading stops if any seed username is on the `SUPER_ADMIN_USERNAME` list, or if an unrelated account already uses a seed username or email. They have a well-known password, so **do not load the demo on a public production site** (or remove it before launch).
+
+Photos (37, from Wikimedia Commons under CC0, public domain, CC BY and CC BY-SA licences) live in `public/seed/` so the seed works offline; attributions are in `public/seed/CREDITS.md` and are not shown in the site footer.
+
+Tests: `tests/round5.test.ts` (seed data, usernames, relative dates) and `node scripts/e2e-round5.mjs` (env super-admin loads and removes, pages and images, seed-admin sign-in by username and email, non-env admins refused, removal leaves the database and media folder exactly as before). `node scripts/screens-round5.mjs` takes the screenshots.
+
 ## Project layout
 
 ```
@@ -233,9 +268,21 @@ src/app/admin         admin console (approvals, moderation, rosary, AI, settings
 src/app/actions       server actions (all permission checks happen here)
 src/lib               permissions, approval routing, moderation, storage, AI, rosary logic
 src/worker            BullMQ worker and jobs
-src/seed              units.json (provinces/dioceses), rosary texts, seed scripts
+src/seed              units.json (provinces/dioceses), rosary texts, seed scripts, demo-data.ts (demo content)
+public/seed           demo photos (WebP) and CREDITS.md
 tests                 vitest unit + integration tests
 ```
+
+## Upgrading an existing install (round 5, 28 November 2026)
+
+```bash
+npm install
+npm run db:migrate   # drizzle/0003_seed_items.sql
+# restart the web app and the worker
+npm run seed:demo    # optional: or use Admin → Demo content as an env super-admin
+```
+
+Migration `0003_seed_items` only adds the `seed_items` table (it records what the demo seed created so it can be removed exactly). No new environment variables. The Docker image already includes `public/seed`, so loading the demo from the admin page works inside the container.
 
 ## Upgrading an existing install (round 2, 28 November 2026)
 

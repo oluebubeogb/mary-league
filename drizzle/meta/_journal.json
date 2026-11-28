@@ -22,6 +22,13 @@
       "when": 1795868631320,
       "tag": "0002_rosary_units_languages",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795874909924,
+      "tag": "0003_seed_items",
+      "breakpoints": true
     }
   ]
 }

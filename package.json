@@ -11,6 +11,8 @@
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env src/seed/index.ts",
     "db:seed:demo": "tsx --env-file-if-exists=.env src/seed/demo.ts",
+    "seed:demo": "tsx --env-file-if-exists=.env src/seed/demo-load.ts",
+    "seed:demo:remove": "tsx --env-file-if-exists=.env src/seed/demo-load.ts remove",
     "worker": "tsx --env-file-if-exists=.env src/worker/index.ts",
     "test": "vitest run"
   },

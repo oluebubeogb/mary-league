@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LayoutDashboard, UserRoundCheck, ShieldAlert, Flower2, ScrollText, UsersRound, Sparkles, Bot, Settings, Lock, House, UserRound } from "lucide-react";
+import { LayoutDashboard, UserRoundCheck, ShieldAlert, Flower2, ScrollText, UsersRound, Sparkles, Bot, Settings, Lock, House, UserRound, DatabaseZap } from "lucide-react";
 import { requireAdminViewer } from "@/lib/admin-page";
 import { isEnvSuperAdmin } from "@/lib/auth";
 
@@ -30,8 +30,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     links.push(["/admin/users", "Users", <UsersRound key="i" />], ["/admin/interests", "Interests", <Sparkles key="i" />]);
     if (isEnvSuperAdmin(v)) links.push(["/admin/ai", "AI", <Bot key="i" />]);
     links.push(["/admin/settings", "Settings", <Settings key="i" />]);
+    if (isEnvSuperAdmin(v)) links.push(["/admin/seed", "Demo content", <DatabaseZap key="i" />]);
   } else if (isEnvSuperAdmin(v)) {
-    links.push(["/admin/ai", "AI", <Bot key="i" />]);
+    links.push(["/admin/ai", "AI", <Bot key="i" />], ["/admin/seed", "Demo content", <DatabaseZap key="i" />]);
   }
   return (
     <div className="container-page py-6">
