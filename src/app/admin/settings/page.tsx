@@ -11,7 +11,11 @@ import { displayName } from "@/lib/languages";
 import { aiConfigured } from "@/lib/ai";
 import { fmtDate } from "@/lib/format";
 import { Bot as LiBot, Calculator as LiCalculator, HeartPulse as LiHeartPulse, ShieldBan as LiShieldBan, Wallet as LiWallet } from "lucide-react";
-import { PenLine as LiPenLine } from "lucide-react";
+import { PenLine as LiPenLine, Mail as LiMail, Send as LiSend } from "lucide-react";
+import { sendTestEmailAction } from "@/app/actions/email";
+import { mailFrom, smtpConfigured, transportLabel } from "@/lib/mail";
+import { db, schema } from "@/db";
+import { desc } from "drizzle-orm";
 
 export default async function SettingsPage() {
   const v = await requireAdminViewer("/admin/settings"); if (!v) return null;
@@ -22,6 +26,7 @@ export default async function SettingsPage() {
     <div className={long ? "sm:col-span-2" : ""}><label className="label icon-label" htmlFor={`s-${k}`}><span className="icon-chip" aria-hidden="true"><LiPenLine /></span>{label}</label>
       {long ? <textarea id={`s-${k}`} name={k} defaultValue={String(s[k] ?? "")} rows={2} className="input" /> : <input id={`s-${k}`} name={k} defaultValue={String(s[k] ?? "")} className="input" />}</div>
   );
+  const outbox = isEnvSuperAdmin(v) ? await db.select({ id: schema.emailOutbox.id, to: schema.emailOutbox.to, kind: schema.emailOutbox.kind, subject: schema.emailOutbox.subject, status: schema.emailOutbox.status, error: schema.emailOutbox.error, createdAt: schema.emailOutbox.createdAt }).from(schema.emailOutbox).orderBy(desc(schema.emailOutbox.createdAt)).limit(8) : [];
   return (
     <div className="max-w-3xl space-y-8">
       <h1 className="section-title">Site settings</h1>
@@ -65,6 +70,21 @@ export default async function SettingsPage() {
         <h2 className="font-serif text-xl font-semibold">Backups</h2>
         <p className="text-sm">Last backup: <strong>{s.lastBackupAt ? fmtDate(s.lastBackupAt) : "never recorded"}</strong>. Follow the manual runbook in the README at least weekly and before database changes.</p>
         <form action={recordBackupAction} className="mt-2 flex flex-wrap items-center gap-2"><label className="text-sm" htmlFor="bd2">Backup taken on</label><input id="bd2" type="date" name="date" className="input w-auto py-1.5" /><button className="btn-soft btn-sm">Record backup</button></form>
+      </section>
+      )}
+      {isEnvSuperAdmin(v) && (
+      <section id="email" className="card p-5">
+        <h2 className="icon-title font-serif text-xl font-semibold"><span className="icon-bubble" aria-hidden="true"><LiMail /></span>Email</h2>
+        <p className="mt-2 text-sm">Sending with <strong>{transportLabel()}</strong> as <code className="text-xs">{mailFrom()}</code>.{!smtpConfigured() && " Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and MAIL_FROM to send real email; until then messages go to the server log and the dev outbox folder."}</p>
+        <ActionForm action={sendTestEmailAction} className="mt-3 flex flex-wrap items-end gap-2" submit={<><LiSend className="h-4 w-4" aria-hidden="true" />Send test email</>} submitClass="btn-primary btn-sm">
+          <div className="min-w-0 flex-1"><label className="label icon-label" htmlFor="test-to"><span className="icon-chip" aria-hidden="true"><LiMail /></span>Send to</label><input id="test-to" name="to" type="email" defaultValue={v.user.email ?? ""} className="input" placeholder="you@example.com" /></div>
+        </ActionForm>
+        {outbox.length > 0 && (
+          <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-xs">
+            <thead className="muted"><tr><th className="py-1 pr-2">When</th><th className="pr-2">Type</th><th className="pr-2">To</th><th className="pr-2">Status</th></tr></thead>
+            <tbody>{outbox.map((m) => <tr key={m.id} className="border-t border-sky/40" title={m.subject}><td className="py-1 pr-2 whitespace-nowrap">{fmtDate(m.createdAt, { hour: "2-digit", minute: "2-digit", hour12: false })}</td><td className="pr-2">{m.kind}</td><td className="pr-2">{m.to.replace(/^(.{2}).*(@.*)$/, "$1…$2")}</td><td className={`pr-2 font-semibold ${m.status === "failed" ? "text-red-700" : m.status === "sent" ? "text-green-700" : ""}`} title={m.error ?? undefined}>{m.status}</td></tr>)}</tbody>
+          </table></div>
+        )}
       </section>
       )}
     </div>

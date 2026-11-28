@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AtSign, KeyRound, Heart, UserRoundPlus, CircleHelp } from "lucide-react";
+import { AtSign, KeyRound, Heart, UserRoundPlus } from "lucide-react";
 import { ActionForm } from "@/components/ActionForm";
 import { loginAction } from "@/app/actions/auth";
 import { Logo } from "@/components/Header";
@@ -40,13 +40,15 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
               <input id="identifier" name="identifier" autoComplete="username" autoCapitalize="none" spellCheck={false} required className="input" placeholder="e.g. ada.mlg, ada@example.com or 0803 123 4567" />
             </div>
             <div>
-              <IconLabel htmlFor="password" icon={<KeyRound />}>Password</IconLabel>
+              <div className="flex items-end justify-between gap-2">
+                <IconLabel htmlFor="password" icon={<KeyRound />}>Password</IconLabel>
+                <Link href="/forgot-password" className="mb-1 text-xs font-semibold">Forgot password?</Link>
+              </div>
               <PasswordInput id="password" name="password" autoComplete="current-password" required />
             </div>
           </ActionForm>
         </div>
         <p className="fade-up mt-5 text-center text-sm" style={{ animationDelay: "180ms" }}><UserRoundPlus className="mr-1 inline h-4 w-4" aria-hidden="true" />New here? <Link href="/signup" className="font-semibold">Join the Mary League</Link></p>
-        <p className="mt-2 text-center text-xs muted"><CircleHelp className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />Forgot your password? Ask your parish admin to help you.</p>
       </div>
     </div>
   );

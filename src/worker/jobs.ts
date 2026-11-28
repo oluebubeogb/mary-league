@@ -23,6 +23,10 @@ export async function runJob(name: JobName | string, data: Record<string, unknow
     case "ai.tts": return tts(data.language as string, data.prayerKey as string, (data.requestedBy as string) ?? null);
     case "ai.translate": return translate(data.language as string, data.prayerKey as string, (data.requestedBy as string) ?? null);
     case "approvals.escalate": return escalateApprovals();
+    case "email.send": return (await import("@/lib/mail")).sendOutbox(data.id as string);
+    case "email.activity": return (await import("@/lib/mail/activity")).fanOutActivity(data.kind as never, data.targetId as string);
+    case "email.reminders": return (await import("@/lib/mail/activity")).sendEventReminders();
+    case "email.digest": return (await import("@/lib/mail/activity")).sendDigests();
     default: throw new Error(`Unknown job ${name}`);
   }
 }
@@ -53,6 +57,7 @@ export async function processPhoto(photoId: string, origKey: string) {
   }).where(eq(schema.photos.id, photoId));
   await deleteObject(origKey);
   if (!published) await notifyUnit(photo.unitId, { kind: "photo", title: "A photo is waiting for review", link: "/admin/moderation" });
+  else await (await import("@/lib/mail/activity")).queueActivity("album", photo.albumId, { delaySec: (await import("@/lib/mail/activity")).albumDelaySec() });
   if (!photo.altText && (await aiAvailable())) await altText(photoId);
 }
 

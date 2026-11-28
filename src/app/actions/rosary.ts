@@ -1,4 +1,5 @@
 "use server";
+import { queueActivity } from "@/lib/mail/activity";
 import { refresh } from "next/cache";
 import { db, schema } from "@/db";
 import { and, desc, eq, isNull } from "drizzle-orm";
@@ -62,6 +63,7 @@ export async function reviewAudioAction(fd: FormData) {
   }
   await db.update(schema.rosaryAudio).set({ status: decision, reviewedBy: viewer.id }).where(eq(schema.rosaryAudio.id, id));
   await audit(viewer.id, `rosary.audio.${decision}`, { unitId: a.unitId, targetType: "rosary_audio", targetId: id });
+  if (decision === "approved" && a.source === "human") await queueActivity("rosary", id, { delaySec: 120 });
   refresh();
 }
 

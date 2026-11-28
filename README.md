@@ -260,6 +260,39 @@ Photos (37, from Wikimedia Commons under CC0, public domain, CC BY and CC BY-SA 
 
 Tests: `tests/round5.test.ts` (seed data, usernames, relative dates) and `node scripts/e2e-round5.mjs` (env super-admin loads and removes, pages and images, seed-admin sign-in by username and email, non-env admins refused, removal leaves the database and media folder exactly as before). `node scripts/screens-round5.mjs` takes the screenshots.
 
+## Email and password reset
+
+All email goes through SMTP with nodemailer. Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` (and optionally `MAIL_REPLY_TO`) on **both** the app and the worker. Without `SMTP_HOST` nothing fails: each email is printed in the worker log and saved as `.html`/`.txt` under `MAIL_OUTBOX_DIR` (default `.mail-outbox/`). An env super-admin can send a test from **Admin → Settings → Email**, which also lists the latest messages and their status.
+
+How sending works: every message is first written to the `email_outbox` table, then the worker's `email.send` job delivers it (3 attempts with exponential backoff; if Redis is down it is sent in-process). Delivered rows are pruned after 30 days.
+
+| Email | When |
+|---|---|
+| Welcome | A new account with an email is created (password or Google sign-up). Uses the Mary hero image. |
+| Reset link | Someone asks for a reset by email and an account has that email. |
+| Password changed | After any reset or password change, if the account has an email. Always sent. |
+| News / Announcement | A post is published (new, or a draft becomes published) in a unit. |
+| New event | A future event is created. |
+| Event reminder | About a day before an event (hourly job, events 20–28 h away). |
+| New photos | Photos are published in an album (sent `ALBUM_EMAIL_DELAY_SEC` after the first one, once per album). |
+| Rosary voice | A human rosary recording is approved (at most one per unit and language per day). |
+| Daily digest | 18:00 WAT, everything a member chose to receive as a digest. |
+| Test | Admin → Settings → Email. |
+
+**Who gets activity emails:** approved members with an email whose parish (or other unit) is the posting unit or anywhere below it. A national post reaches everyone; a diocese post reaches that diocese's deaneries and parishes. The author is skipped, as are suspended accounts. Each member chooses **Instant / Daily digest / Off** per type under **My account → Email updates** (defaults: news, announcements, events and reminders instant; photos and rosary voices in the digest), or turns all activity email off. Every activity email has an unsubscribe link and `List-Unsubscribe` headers (one-click, RFC 8058); security emails are always sent.
+
+**Seed safety:** accounts ending `-seed@beuden.com.ng` never receive email (set `ALLOW_SEED_EMAILS=1` to allow), and content created by the demo seed loader never triggers activity emails.
+
+**Forgot password** (`/forgot-password`, linked from the sign-in page):
+- *Email*: always answers “If an account uses that email, we've sent a link”. The link is single-use, stored only as a SHA-256 hash in `password_resets`, and expires after `PASSWORD_RESET_MINUTES` (30–60, default 45). Limits: 3 requests per address and 10 per network per hour (extra requests get the same answer but no email).
+- *Phone*: phone number, then year of birth. If both match, a 10-minute token is kept in an httpOnly cookie and she chooses a new password. 5 wrong tries per phone number (or 10 per network) in an hour pauses phone reset for that hour. Every attempt is recorded in `auth_attempts`.
+- Setting the new password signs the account out everywhere, signs her in on this device, writes an audit entry and emails a “password changed” notice if there is an email. Google-only accounts can use either route to add a password.
+- Note: a phone number plus year of birth is weak proof of identity (both may be known to friends or family). The rate limits and the notice email reduce the risk; if that is not acceptable for your community, remove the Phone tab in `src/components/auth/ForgotPassword.tsx` and let parish admins help instead.
+
+**Testing email locally:** `node scripts/smtp-catcher.mjs` starts a catcher (SMTP on 1025, JSON at http://localhost:1080/messages). Start the app and worker with `SMTP_HOST=127.0.0.1 SMTP_PORT=1025`, then `node scripts/e2e-round6.mjs http://localhost:3100`. `npx tsx scripts/render-emails.tsx <dir>` writes every template to HTML for previewing.
+
+Email images live in `public/email/` (PNG/JPG, because many mail apps can't show SVG or WebP; rebuild with `npx tsx scripts/email-assets.tsx`). Uploaded photos are served to mail apps as JPEG via `/media/<key>?fmt=jpg`. Templates are in `src/lib/mail/templates.ts`.
+
 ## Project layout
 
 ```
@@ -272,6 +305,16 @@ src/seed              units.json (provinces/dioceses), rosary texts, seed script
 public/seed           demo photos (WebP) and CREDITS.md
 tests                 vitest unit + integration tests
 ```
+
+## Upgrading an existing install (round 6, 28 November 2026)
+
+```bash
+npm install          # adds nodemailer
+npm run db:migrate   # drizzle/0004_email_password_reset.sql
+# add the SMTP_* and MAIL_FROM variables (see .env.example) to the app AND the worker, then restart both
+```
+
+Migration `0004_email_password_reset` adds `password_resets`, `auth_attempts`, `email_prefs`, `email_outbox`, `activity_digest` and `activity_sent`. Nothing existing changes. The worker now also runs an hourly reminder job and a daily digest at 18:00 WAT (`DIGEST_CRON` overrides). If you load the demo content, remove and load it again to pick up the new Rosary Relay photo.
 
 ## Upgrading an existing install (round 5, 28 November 2026)
 

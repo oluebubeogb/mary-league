@@ -29,6 +29,13 @@
       "when": 1795874909924,
       "tag": "0003_seed_items",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795900016227,
+      "tag": "0004_email_password_reset",
+      "breakpoints": true
     }
   ]
 }

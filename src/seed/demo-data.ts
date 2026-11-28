@@ -60,6 +60,7 @@ export const PHOTO_TEXT: Record<string, { alt: string; caption: string }> = {
   "way-of-cross-2": { alt: "A large crowd follows the Way of the Cross through a town", caption: "The whole town prays the Stations" },
   "way-of-cross-3": { alt: "People gather along a road to follow the Stations of the Cross", caption: "Following the Stations of the Cross" },
   "women-church-3": { alt: "Women and girls in white tops and wrappers seated together in church", caption: "Women and girls at Mass" },
+  "rosary-relay": { alt: "Mary League girls in blue veils and light-blue and white uniforms on the church steps", caption: "Mary League girls ready for the Rosary Relay" },
   "women-church-4": { alt: "Women in white tops and wrappers praying in church", caption: "Praying together" },
   "women-church-5": { alt: "Women in white tops, wrappers and yellow head ties in church", caption: "Sisters in white and gold" },
   "choir-members": { alt: "A choir in white and red robes singing together", caption: "The choir at Mass" },
@@ -146,7 +147,7 @@ export const POSTS: SeedPost[] = [
     body: p("Every province, diocese and parish in the Mary League now has its own page. You can read news, see upcoming events, look through photo albums and pray the rosary together, in English and in Nigerian languages.") +
       "<h2>How it works</h2><ul><li><strong>Join your parish</strong> when you sign up. Your parish admin will confirm you.</li><li><strong>Admins</strong> post news, events and photos for their own unit.</li><li><strong>Prayer requests</strong> are shared with the unit you choose.</li></ul>" +
       p("Ask your matron or chaplain to help you get started. Our Lady, pray for us!") },
-  { id: "n-relay", unit: "national", author: "natadmin", cascade: true, interest: "faith", daysAgo: 6, cover: "women-church-4",
+  { id: "n-relay", unit: "national", author: "natadmin", cascade: true, interest: "faith", daysAgo: 6, cover: "rosary-relay",
     title: "The Rosary Relay: one decade a day for Nigeria",
     body: p("From this week, Mary League girls everywhere are invited to pray <strong>one decade of the rosary each day</strong> for our country: for peace, for our schools and for families who are struggling.") +
       "<blockquote><p>The rosary is the school of Mary: simple, patient and always leading us to Jesus.</p></blockquote>" +

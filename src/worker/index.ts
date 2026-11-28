@@ -1,4 +1,4 @@
-/** Background worker: images, audio, AI and approval escalation. Run with `npm run worker`. */
+/** Background worker: images, audio, AI, approval escalation and email. Run with `npm run worker`. */
 import { Worker } from "bullmq";
 import IORedis from "ioredis";
 import { QUEUE_NAME } from "@/lib/queue";
@@ -15,6 +15,9 @@ worker.on("failed", (j, e) => console.error(`[worker] failed ${j?.name} ${j?.id}
 
 const q = new Queue(QUEUE_NAME, { connection });
 await q.upsertJobScheduler("escalate-hourly", { every: 60 * 60 * 1000 }, { name: "approvals.escalate", data: {} });
+await q.upsertJobScheduler("email-reminders-hourly", { pattern: "5 * * * *" }, { name: "email.reminders", data: {} });
+// Daily digest at 18:00 Lagos time (UTC+1, no DST).
+await q.upsertJobScheduler("email-digest-daily", { pattern: process.env.DIGEST_CRON || "0 18 * * *", tz: "Africa/Lagos" }, { name: "email.digest", data: {} });
 console.log("[worker] ready");
 
 const stop = async () => { await worker.close(); await connection.quit(); process.exit(0); };

@@ -1,4 +1,5 @@
 "use server";
+import { queueActivity, albumDelaySec } from "@/lib/mail/activity";
 import { refresh } from "next/cache";
 import { cleanRich } from "@/lib/markdown";
 import { redirect } from "next/navigation";
@@ -36,10 +37,12 @@ export async function savePostAction(_: ActionState, fd: FormData): Promise<Acti
       if (!cur) fail("Not found.");
       await db.update(schema.posts).set({ ...values, coverImage: bool(fd, "removeCover") ? null : cover ?? cur!.coverImage }).where(eq(schema.posts.id, id));
       await audit(viewer.id, "post.update", { unitId: unit.id, targetType: "post", targetId: id, before: { title: cur!.title, body: cur!.body }, after: values });
+      if (cur!.status === "draft" && values.status === "published") await queueActivity(values.kind as "news" | "announcement", id);
     } else {
       const [p] = await db.insert(schema.posts).values({ ...values, unitId: unit.id, authorId: viewer.id, coverImage: cover }).returning();
       postId = p.id;
       await audit(viewer.id, "post.create", { unitId: unit.id, targetType: "post", targetId: p.id, after: values });
+      if (values.status === "published") await queueActivity(values.kind as "news" | "announcement", p.id);
     }
     const base = await unitUrl(unit);
     redirect(`${base === "/" ? "" : base}/news/${postId}`);
@@ -78,6 +81,7 @@ export async function saveEventAction(_: ActionState, fd: FormData): Promise<Act
       const [e] = await db.insert(schema.events).values({ ...values, unitId: unit.id, createdBy: viewer.id }).returning();
       eventId = e.id;
       await audit(viewer.id, "event.create", { unitId: unit.id, targetType: "event", targetId: e.id, after: values });
+      if (values.startsAt.getTime() > Date.now()) await queueActivity("event", e.id);
     }
     const base = await unitUrl(unit);
     redirect(`${base === "/" ? "" : base}/events/${eventId}`);
@@ -152,6 +156,7 @@ export async function reviewPhotoAction(fd: FormData) {
     await db.delete(schema.photos).where(eq(schema.photos.id, p.id));
   } else {
     await db.update(schema.photos).set({ status: "published", reviewedBy: v.id }).where(eq(schema.photos.id, p.id));
+    await queueActivity("album", p.albumId, { delaySec: albumDelaySec() });
   }
   await audit(v.id, `photo.${decision}`, { unitId: unit.id, targetType: "photo", targetId: p.id });
   refresh();

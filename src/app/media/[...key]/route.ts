@@ -35,6 +35,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ key:
   }
   const obj = await getObject(key);
   if (!obj) return new Response("Not found", { status: 404 });
+  // Email clients (Outlook, older Gmail apps) can't show WebP: ?fmt=jpg converts on the fly.
+  if (req.nextUrl.searchParams.get("fmt") === "jpg" && obj.contentType === "image/webp") {
+    const sharp = (await import("sharp")).default;
+    const jpg = await sharp(obj.body).flatten({ background: "#ffffff" }).jpeg({ quality: 80, mozjpeg: true }).toBuffer();
+    return new Response(new Uint8Array(jpg), { headers: { "Content-Type": "image/jpeg", "Cache-Control": isPublic ? "public, max-age=2592000, immutable" : "private, no-store", "X-Content-Type-Options": "nosniff", "Content-Length": String(jpg.length) } });
+  }
   const total = obj.body.length;
   const headers: Record<string, string> = {
     "Content-Type": obj.contentType,

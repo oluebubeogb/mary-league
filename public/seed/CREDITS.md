@@ -1,7 +1,7 @@
 # Image credits for the demo seed
 
 These photographs are used only by the optional demo seed (`npm run seed:demo` / Admin → Demo content).
-They are **not** shown in the site footer. Every file was downloaded from Wikimedia Commons, re-encoded to
+They are **not** shown in the site footer. Except where noted below, every file was downloaded from Wikimedia Commons, re-encoded to
 WebP (max 1600 px, EXIF removed) and is shared under the licence shown. Where the licence is CC BY or
 CC BY-SA, this file is the attribution; if you publish a site that uses these photos, keep this file
 available and keep the licence terms (CC BY-SA adds share-alike for adaptations of the photo itself).
@@ -58,3 +58,9 @@ the invented demo units, events or people. Captions in the demo describe what th
 - Public domain: 1 photo
 
 Licence texts: [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+## Photos provided by the association
+
+| File | Description | Provided by | Licence | Notes |
+|---|---|---|---|---|
+| `rosary-relay.webp` | Mary League girls in blue veils and light-blue/white uniforms on church steps | Mary League Girls Association / Wren | Used with permission | Cover of the demo post "The Rosary Relay: one decade a day for Nigeria". Cropped to 16:9 from the top (faces kept), re-encoded to WebP, EXIF removed. Not under a Creative Commons licence: do not reuse outside this site without the association's permission. |

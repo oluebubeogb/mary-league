@@ -1,4 +1,5 @@
 "use server";
+import { sendWelcome, sendPasswordChanged } from "@/lib/mail/notices";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
@@ -59,6 +60,7 @@ async function createAccount(values: typeof schema.users.$inferInsert, fd: FormD
   user = await promoteIfListed(user);
   await createMembership(user.id, str(fd, "unitId"), str(fd, "dioceseId"), str(fd, "parishName").slice(0, 120), true);
   await createSession(user.id);
+  await sendWelcome(user);
   return user;
 }
 
@@ -157,6 +159,7 @@ export async function changePasswordAction(_: ActionState, fd: FormData): Promis
     if (v.user.passwordHash && !(await verifyPassword(v.user.passwordHash, cur))) fail("Current password is not right.");
     if (next.length < 8) fail("New password must be at least 8 characters.");
     await db.update(schema.users).set({ passwordHash: await hashPassword(next) }).where(eq(schema.users.id, v.id));
+    await sendPasswordChanged(v.user, "account");
     refresh();
     return { ok: true, message: v.user.passwordHash ? "Password changed." : "Password added. You can now sign in with it too." };
   });

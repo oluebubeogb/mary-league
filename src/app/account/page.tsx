@@ -19,13 +19,16 @@ import { AvatarField } from "@/components/fields";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { googleConfigured } from "@/lib/google";
 import { PasswordInput } from "@/components/auth/PasswordInput";
+import { EmailPrefs } from "./EmailPrefs";
+import { getPrefs } from "@/lib/mail";
 
 export const metadata = { title: "My account" };
 
-export default async function Account({ searchParams }: { searchParams: Promise<{ welcome?: string; google?: string }> }) {
+export default async function Account({ searchParams }: { searchParams: Promise<{ welcome?: string; google?: string; reset?: string }> }) {
   const v = await getViewer();
   if (!v) redirect("/login?next=/account");
-  const { welcome, google } = await searchParams;
+  const { welcome, google, reset } = await searchParams;
+  const prefs = await getPrefs(v.id);
   const ms = await db.select({ m: schema.memberships, unit: schema.units }).from(schema.memberships).innerJoin(schema.units, eq(schema.units.id, schema.memberships.unitId)).where(eq(schema.memberships.userId, v.id)).orderBy(desc(schema.memberships.isPrimary));
   const notes = await db.select().from(schema.notifications).where(eq(schema.notifications.userId, v.id)).orderBy(desc(schema.notifications.createdAt)).limit(20);
   const dioceses = await db.select({ id: schema.units.id, name: schema.units.name }).from(schema.units).where(eq(schema.units.level, "diocese")).orderBy(asc(schema.units.shortName));
@@ -33,6 +36,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const u = v.user;
   return (
     <div className="container-page max-w-3xl space-y-8 py-8">
+      {reset && <div className="fade-up flex items-start gap-3 rounded-2xl bg-gradient-to-br from-green-50 to-mist p-5" role="status"><ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-green-700" aria-hidden="true" /><div><h2 className="font-serif text-xl">Your new password is set</h2><p className="mt-1 text-sm">You’re signed in here and signed out everywhere else.{u.email ? " We’ve emailed you a note about the change." : ""}</p></div></div>}
       {welcome && <div className="fade-up rounded-2xl bg-gradient-to-br from-powder/70 to-mist p-5"><h2 className="font-serif text-xl">Welcome, {u.displayName}! 💙</h2><p className="mt-1">Your parish admin will approve you soon. Meanwhile you can pray the rosary, read news and see events.</p></div>}
       {google === "linked" && <p role="status" className="fade-up rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">Google is now connected. You can use “Continue with Google” to sign in.</p>}
       {google === "taken" && <p role="alert" className="fade-up rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">That Google account is already linked to another member.</p>}
@@ -96,6 +100,8 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         </ActionForm>
         <p className="mt-3 text-xs muted"><Lock className="mr-1 inline h-3 w-3" aria-hidden="true" />You can sign in with your username, email or phone. Your year of birth is private and only used to set safety settings.</p>
       </section>
+
+      <EmailPrefs prefs={prefs} email={u.email} />
 
       <section id="settings" className="card reveal scroll-mt-24 space-y-5 p-5" aria-labelledby="pw-h">
         <IconTitle id="pw-h" icon={<KeyRound />} className="text-xl">Sign-in settings</IconTitle>

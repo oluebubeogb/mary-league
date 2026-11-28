@@ -360,6 +360,85 @@ export const seedItems = pgTable("seed_items", {
   createdAt: created(),
 }, (t) => [index("seed_items_kind").on(t.kind)]);
 
+/** Password reset tokens (email link or phone + birth-year check). Only a SHA-256 of the token is stored. */
+export const passwordResets = pgTable("password_resets", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  method: text("method").notNull(), // email | phone
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  ip: text("ip"),
+  createdAt: created(),
+}, (t) => [index("password_resets_user").on(t.userId)]);
+
+/** Every password-reset attempt (for rate limits, lockouts and the audit trail). */
+export const authAttempts = pgTable("auth_attempts", {
+  id: id(),
+  kind: text("kind").notNull(), // reset-email | reset-phone | reset-submit
+  subject: text("subject").notNull(), // normalised email or phone (or "-")
+  ip: text("ip").notNull(),
+  userId: uuid("user_id"),
+  ok: boolean("ok").notNull().default(false),
+  createdAt: created(),
+}, (t) => [index("auth_attempts_subject").on(t.kind, t.subject, t.createdAt), index("auth_attempts_ip").on(t.kind, t.ip, t.createdAt)]);
+
+export type EmailMode = "instant" | "digest" | "off";
+/** Per-member email choices. No row = defaults. */
+export const emailPrefs = pgTable("email_prefs", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  news: text("news").$type<EmailMode>().notNull().default("instant"),
+  announcements: text("announcements").$type<EmailMode>().notNull().default("instant"),
+  events: text("events").$type<EmailMode>().notNull().default("instant"),
+  reminders: text("reminders").$type<EmailMode>().notNull().default("instant"),
+  albums: text("albums").$type<EmailMode>().notNull().default("digest"),
+  rosary: text("rosary").$type<EmailMode>().notNull().default("digest"),
+  allOff: boolean("all_off").notNull().default(false),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Every email the site sends (or logs when SMTP is not set up): the queue and the history. */
+export const emailOutbox = pgTable("email_outbox", {
+  id: id(),
+  userId: uuid("user_id"),
+  to: text("to").notNull(),
+  kind: text("kind").notNull(), // welcome | reset | password-changed | news | announcement | event | reminder | album | rosary | digest | test
+  subject: text("subject").notNull(),
+  html: text("html").notNull(),
+  text: text("text").notNull(),
+  headers: jsonb("headers").$type<Record<string, string>>().notNull().default({}),
+  status: text("status").notNull().default("queued"), // queued | sent | logged | failed | skipped
+  error: text("error"),
+  attempts: integer("attempts").notNull().default(0),
+  messageId: text("message_id"),
+  createdAt: created(),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+}, (t) => [index("email_outbox_created").on(t.createdAt), index("email_outbox_user").on(t.userId, t.kind)]);
+
+/** Activity waiting for a member's daily digest. */
+export const activityDigest = pgTable("activity_digest", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  unitId: uuid("unit_id"),
+  targetId: text("target_id").notNull(),
+  title: text("title").notNull(),
+  summary: text("summary").notNull().default(""),
+  url: text("url").notNull(),
+  imageUrl: text("image_url"),
+  unitName: text("unit_name"),
+  createdAt: created(),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+}, (t) => [index("activity_digest_user").on(t.userId, t.sentAt)]);
+
+/** One row per piece of content already announced by email (so nothing is announced twice). */
+export const activitySent = pgTable("activity_sent", {
+  kind: text("kind").notNull(),
+  targetId: text("target_id").notNull(),
+  recipients: integer("recipients").notNull().default(0),
+  createdAt: created(),
+}, (t) => [primaryKey({ columns: [t.kind, t.targetId] })]);
+
 export type Unit = typeof units.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type Membership = typeof memberships.$inferSelect;
