@@ -1,6 +1,6 @@
+import { requireAdminViewer } from "@/lib/admin-page";
 import { db, schema } from "@/db";
 import { and, asc, eq, inArray, like } from "drizzle-orm";
-import { getViewer } from "@/lib/auth";
 import { subtreeCond } from "@/lib/admin-scope";
 import { decideMembershipAction } from "@/app/actions/community";
 import { resolveApprover, routingLabel } from "@/lib/approval";
@@ -9,7 +9,7 @@ import { timeAgo } from "@/lib/format";
 import { isMinor } from "@/lib/permissions";
 
 export default async function Approvals() {
-  const v = (await getViewer())!;
+  const v = await requireAdminViewer("/admin/approvals"); if (!v) return null;
   const rows = await db.select({ m: schema.memberships, unit: schema.units, user: { id: schema.users.id, displayName: schema.users.displayName, username: schema.users.username, birthYear: schema.users.birthYear } })
     .from(schema.memberships).innerJoin(schema.units, eq(schema.units.id, schema.memberships.unitId)).innerJoin(schema.users, eq(schema.users.id, schema.memberships.userId))
     .where(and(eq(schema.memberships.status, "pending"), subtreeCond(v))).orderBy(asc(schema.memberships.createdAt)).limit(200);

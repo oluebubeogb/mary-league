@@ -1,11 +1,11 @@
+import { requireAdminViewer } from "@/lib/admin-page";
 import { db, schema } from "@/db";
 import { desc, eq, inArray, or, isNull } from "drizzle-orm";
-import { getViewer } from "@/lib/auth";
 import { subtreeIds } from "@/lib/units";
 import { fmtDateTime } from "@/lib/format";
 
 export default async function Audit() {
-  const v = (await getViewer())!;
+  const v = await requireAdminViewer("/admin/audit"); if (!v) return null;
   let where;
   if (!v.isSuperAdmin) {
     const ids = (await Promise.all(v.adminPaths.map((p) => subtreeIds({ path: p })))).flat();

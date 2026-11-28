@@ -1,11 +1,11 @@
 /* Mary League Girls service worker: offline rosary, recently viewed pages, offline fallback. */
-const VERSION = "mlg-v2";
+const VERSION = "mlg-v3";
 const SHELL = "mlg-shell-" + VERSION;
 const PAGES = "mlg-pages";
 const ROSARY = "mlg-rosary";
 const AUDIO = "mlg-audio";
 const IMAGES = "mlg-images";
-const PRECACHE = ["/offline", "/rosary", "/manifest.webmanifest", "/icons/icon-192.png", "/images/virgin-in-prayer-960.webp",
+const PRECACHE = ["/offline", "/rosary", "/manifest.webmanifest", "/icons/icon-192.png", "/images/mary-hero-960.webp",
   "/api/rosary/bundle?lang=en", "/api/rosary/bundle?lang=ig", "/api/rosary/bundle?lang=yo", "/api/rosary/bundle?lang=ha"];
 
 self.addEventListener("install", (e) => {

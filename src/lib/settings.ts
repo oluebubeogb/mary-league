@@ -4,15 +4,14 @@ import { eq } from "drizzle-orm";
 import { DEFAULT_BLOCKED, DEFAULT_WELLBEING } from "./moderation";
 
 export const DEFAULT_SETTINGS = {
-  siteName: "Mary League Girls of Nigeria",
+  siteName: "Mary League Girls Association of Nigeria",
   shortName: "Mary League Girls",
   tagline: "Growing in faith, purity and service, with Mary our Mother.",
-  heroTitle: "Mary League Girls of Nigeria",
+  heroTitle: "Mary League Girls Association of Nigeria",
   heroSubtitle: "One family of girls in every province, diocese and parish, praying the rosary together and serving with joy.",
-  heroImage: "/images/virgin-in-prayer-1600.webp",
-  heroCredit: "Sassoferrato, The Virgin in Prayer (public domain), Nationalmuseum Stockholm via Wikimedia Commons",
+  heroImage: "/images/mary-hero-1600.webp",
   motto: "",
-  footerText: "Mary League Girls of Nigeria, a Catholic girls' association. Photos are shared with consent.",
+  footerText: "Mary League Girls Association of Nigeria, a Catholic girls' association. Photos are shared with consent.",
   prayerWallPublic: false,
   strictModeration: true,
   blockedWords: DEFAULT_BLOCKED,
@@ -35,6 +34,8 @@ export const getSettings = cache(async (): Promise<Settings> => {
   const s: Record<string, unknown> = { ...DEFAULT_SETTINGS };
   for (const r of rows) s[r.key] = r.value;
   const out = s as Settings;
+  // Older installs may still point at the removed painting.
+  if (typeof out.heroImage !== "string" || out.heroImage.includes("virgin-in-prayer")) out.heroImage = DEFAULT_SETTINGS.heroImage;
   out.models = { ...DEFAULT_SETTINGS.models, ...(out.models ?? {}), tts: { ...DEFAULT_SETTINGS.models.tts, ...(out.models?.tts ?? {}) } };
   return out;
 });

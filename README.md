@@ -1,6 +1,6 @@
-# Mary League Girls of Nigeria
+# Mary League Girls Association of Nigeria
 
-The website and installable app (PWA) for the Mary League Girls of Nigeria. It covers the national body, every ecclesiastical province and diocese, and drills down to deaneries, parishes and stations.
+The website and installable app (PWA) for the Mary League Girls Association of Nigeria. It covers the national body, every ecclesiastical province and diocese, and drills down to deaneries, parishes and stations.
 
 - **Every unit gets its own pages at a clean address:** home, about/history/patron, news, events calendar, photo galleries, prayer requests, and Chaplain and Matron details.
   - Examples: `/owerri-province`, `/aba-diocese`, `/aba-diocese/aba-central-deanery/st-michael-parish/st-jude-station`.
@@ -10,11 +10,14 @@ The website and installable app (PWA) for the Mary League Girls of Nigeria. It c
   - Mysteries follow the day of the week, with bead-by-bead progress.
   - Each prayer has text and audio in each language.
   - It works offline once saved.
-- **Self sign-up through a short chat:**
+- **Self sign-up through a short chat, or "Continue with Google":**
+  - Members sign in with their **username, email or phone number** (plus password), or with Google.
+  - Usernames are at least 4 characters (lowercase letters, numbers, `.` or `_`). Email and phone are optional and unique.
   - Year of birth is asked and kept private.
   - Under-18s get safer defaults, and their posts are reviewed first.
   - There are no public member profiles.
 - **Admins appoint the admins one level below them.** Membership requests go to the parish admins, and move up a level when the parish has no admin or after 7 days without action.
+- **Pictures everywhere:** members can upload a profile picture (shown in the round avatar; initials otherwise). Admins can give every province, diocese, deanery, parish and station its own round picture; without one the site shows an emblem that varies by level (cathedral for national/province/diocese, church for deanery/parish, chapel for stations).
 - **Optional AI via Replicate:** moderation flags, translation drafts, photo alt text and text-to-speech drafts. A person always approves, and the site works fully without it.
 
 ## Stack
@@ -27,18 +30,19 @@ The website and installable app (PWA) for the Mary League Girls of Nigeria. It c
 | Media | Local disk volume (default), or any S3-compatible store (`STORAGE_DRIVER=s3`) |
 | Images | sharp: WebP 480/1200/2048 px, EXIF/GPS removed, blur placeholder |
 | Audio | ffmpeg: silence trim, loudness normalised to -16 LUFS, AAC 64k (`.m4a`) + Opus 48k (`.ogg`) |
-| Auth | Username + password (argon2id), HTTP-only session cookie, rate-limited |
-| PWA | `public/sw.js` + `src/app/manifest.ts` |
+| Auth | Username / email / phone + password (argon2id), optional Google OAuth (plain OIDC code flow, no extra package), HTTP-only session cookie, rate-limited |
+| PWA | `public/sw.js` + `src/app/manifest.ts`; rosary favicon/app icons in `src/app/` and `public/icons/` |
+| Icons & motion | lucide-react icons beside labels and headings; CSS-only animations (fade-ups, hover lifts, menu transitions, scroll reveals) that switch off under `prefers-reduced-motion` |
 
 ## Run locally
 
 Requirements: Node 24, PostgreSQL 16+, Redis 7, and ffmpeg (for audio).
 
 ```bash
-cp .env.example .env     # then set DATABASE_URL, REDIS_URL, APP_URL=http://localhost:3000, SUPER_ADMIN_PASSWORD
+cp .env.example .env     # then set DATABASE_URL, REDIS_URL, APP_URL=http://localhost:3000, SUPER_ADMIN_USERNAME
 npm install
 npm run db:migrate       # create tables
-npm run db:seed          # national + 9 provinces + 59 dioceses, pages, interests, rosary texts, feasts, super-admin
+npm run db:seed          # national + 9 provinces + 59 dioceses, pages, interests, rosary texts, feasts; promotes listed super-admins who already have accounts
 npm run db:seed:demo     # optional local sample data (deanery, parish, station, users with password demo-password-123)
 npm run dev              # http://localhost:3000
 npm run worker           # in a second terminal
@@ -54,7 +58,10 @@ npm run build && npm start       # then, with the worker running and the demo se
 node scripts/e2e.mjs             # browser walkthrough + screenshots into /workspace/maryleague-shots
 node scripts/e2e-audio.mjs       # recording -> processing -> approval -> rosary bundle
 node scripts/e2e-offline.mjs     # service worker: offline rosary, cached pages, offline fallback
+node scripts/e2e-auth.mjs        # sign-up/sign-in by username, email, phone; env super-admin; avatar menu; /admin as a member; uploads
 ```
+
+`e2e.mjs` / `e2e-audio.mjs` sign in as the super-admin `oluebube`: create that account first by signing up, and pass its password as `E2E_SUPER_PASSWORD`. `e2e-auth.mjs` expects `chiamaka` to be in `SUPER_ADMIN_USERNAME` (and not registered yet).
 
 The browser scripts use Playwright with the installed Google Chrome (`channel: "chrome"`).
 
@@ -67,21 +74,34 @@ The browser scripts use Playwright with the installed Google Chrome (`channel: "
    - Required:
      - `POSTGRES_PASSWORD`: a long random value.
      - `APP_URL=https://mary.beuden.com.ng`
-     - `SUPER_ADMIN_USERNAME=oluebube`
-   - `SUPER_ADMIN_PASSWORD`: a strong temporary password. Change it after the first sign-in at */account*, then remove it from Coolify. Alternatively, leave it empty and sign up as `oluebube` first; that sign-up becomes the super-admin.
+     - `SUPER_ADMIN_USERNAME=oluebube,anotheradmin`: comma-separated list of usernames (case-insensitive). There is **no super-admin password** in the environment: these people sign up on the site like everyone else, choosing one of the listed usernames (or picking it after "Continue with Google"), and become super-admin automatically on sign-up or next sign-in. Sign up with a listed username yourself straight after the first deploy so nobody else can take it.
+     - `AUTH_SECRET`: a long random string (`openssl rand -base64 32`), used to sign short-lived Google sign-in cookies.
+   - Optional: `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` (see *Continue with Google* below), `COOKIE_SECURE`.
    - Optional: `REPLICATE_API_TOKEN`, `AI_MONTHLY_BUDGET_USD` (default 20), `STORAGE_DRIVER` + `S3_*`.
 5. **Deploy.**
    - The `web` container runs migrations and the idempotent seed on every start, then serves on port 3000. Its health check is `/api/health`.
    - The `worker` starts after `web` is healthy.
 6. **Check:**
    - `https://mary.beuden.com.ng/api/health` should return `{"ok":true,"db":true,...}`.
-   - Sign in as `oluebube`, open **Admin**, and appoint the first province and diocese admins from each unit's **Manage** tab.
+   - Sign up (or sign in) as `oluebube`, open **Admin**, and appoint the first province and diocese admins from each unit's **Manage** tab.
 
 Local check of the compose file: `docker compose --env-file .env up -d --build` (publish port 3000 with an override file if you want to reach it outside Coolify).
 
 Updates: push to the repository and press *Redeploy*. Migrations run automatically.
 
 Sizing: a 2 vCPU / 4 GB VPS is comfortable. Postgres, Redis, web and worker together use about 1 GB at rest.
+
+### Continue with Google
+
+1. In [Google Cloud Console → APIs & Services → Credentials](https://console.cloud.google.com/apis/credentials) create an **OAuth client ID** of type *Web application* (configure the consent screen first: app name "Mary League Girls Association of Nigeria", scopes `openid`, `email`, `profile`).
+2. Authorised JavaScript origin: `https://mary.beuden.com.ng`. Authorised redirect URI: `https://mary.beuden.com.ng/api/auth/google/callback` (always `<APP_URL>/api/auth/google/callback`).
+3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then redeploy. The Google button appears on *Sign in*, *Join* and *My account* only when both are set.
+
+How it behaves: an existing member is matched by Google account, or by a verified email already on her account, and signed straight in. A new person is asked to **choose a username** (4+ characters), first name, year of birth and parish before the account is created; her Google photo becomes her profile picture. Members can also connect Google later from *My account → Sign-in settings*, and Google-only members can add a password there.
+
+### Sessions and HTTPS
+
+The session cookie is marked `Secure` only when the request actually arrived over HTTPS (`X-Forwarded-Proto`, which Coolify/Traefik set). Earlier versions decided this from `APP_URL` alone, so opening the site over plain HTTP (an IP address, a preview URL) silently dropped the cookie: you appeared signed in for one page and were "logged out" on the next click. Force it with `COOKIE_SECURE=true|false` if your proxy does not send the header.
 
 ### Media storage
 
@@ -93,6 +113,8 @@ To use S3-compatible object storage instead (Cloudflare R2, Backblaze B2, or a s
 - `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_REGION`
 
 Media is always served through the app at `/media/...`, so the bucket can stay private.
+
+Profile pictures (members and units) use the same storage: they are centre-cropped to 384×384 WebP with location data removed, under `uploads/avatars/users/...` and `uploads/avatars/units/<unitId>/...`. Unit pictures are uploaded from the unit's **Manage → Details and pictures** (or the home page edit panel); member pictures from **My account → Profile**.
 
 > MinIO is not included. Its community edition is no longer published as a Docker image (removed from Docker Hub in September 2026) and no longer receives security fixes.
 
@@ -152,7 +174,7 @@ How AI use is controlled:
 
 ## Roles and rules (summary)
 
-- **Super-admin** (`SUPER_ADMIN_USERNAME`):
+- **Super-admin** (every username listed in `SUPER_ADMIN_USERNAME`, comma-separated; promoted on sign-up/sign-in, never demoted automatically: remove the flag in the database if you take someone off the list):
   - Appoints national and province admins.
   - Is the only one who adds provinces and dioceses.
   - Edits site settings.
@@ -175,3 +197,20 @@ src/worker            BullMQ worker and jobs
 src/seed              units.json (provinces/dioceses), rosary texts, seed scripts
 tests                 vitest unit + integration tests
 ```
+
+## Upgrading an existing install (November 2026 release)
+
+```bash
+npm install          # adds lucide-react
+npm run db:migrate   # drizzle/0001_identity_avatars.sql
+npm run db:seed      # optional; promotes listed super-admins who already exist
+```
+
+Migration `0001_identity_avatars`:
+
+- allows accounts without a password (Google-only) and adds `users.google_id`, `users.avatar_image`, `units.avatar_image`;
+- lower-cases emails, then makes `users.email`, `users.phone` and `users.google_id` unique (if two accounts shared an email or phone, the older account keeps it and the newer one's is cleared);
+- renames "Mary League Girls of Nigeria" to "Mary League Girls Association of Nigeria" in site settings, the national unit and pages;
+- switches the default hero image to the new picture of Our Lady and deletes the old image-credit setting.
+
+Environment: remove `SUPER_ADMIN_PASSWORD`; set `SUPER_ADMIN_USERNAME` (comma-separated) and `AUTH_SECRET`; optionally `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `COOKIE_SECURE`.

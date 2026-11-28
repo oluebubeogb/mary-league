@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Mary League Girls of Nigeria",
+    name: "Mary League Girls Association of Nigeria",
     short_name: "Mary League",
     description: "Pray the rosary in English, Igbo, Yoruba and Hausa; news, events and galleries from every parish.",
     start_url: "/",

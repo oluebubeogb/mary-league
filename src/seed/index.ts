@@ -3,7 +3,7 @@ import { db, schema, sql } from "@/db";
 import { and, eq, count } from "drizzle-orm";
 import unitsJson from "./units.json";
 import { seedRows } from "./rosary-texts";
-import { hashPassword, superAdminUsername } from "@/lib/auth";
+import { promoteIfListed, superAdminUsernames } from "@/lib/auth";
 
 async function upsertUnit(v: { level: "national" | "province" | "diocese"; name: string; shortName?: string; slug: string; parentId: string | null; parentPath: string; sortOrder: number; patron?: string }) {
   const where = v.parentId ? and(eq(schema.units.parentId, v.parentId), eq(schema.units.slug, v.slug)) : eq(schema.units.level, "national");
@@ -18,7 +18,7 @@ async function upsertUnit(v: { level: "national" | "province" | "diocese"; name:
 }
 
 const NATIONAL_PAGES = {
-  about: { title: "About the Mary League Girls", body: `The **Mary League Girls of Nigeria** is a Catholic association of girls and young women who love Our Lady and try to live like her: prayerful, pure, joyful and ready to serve.
+  about: { title: "About the Mary League Girls", body: `The **Mary League Girls Association of Nigeria** is a Catholic association of girls and young women who love Our Lady and try to live like her: prayerful, pure, joyful and ready to serve.
 
 We meet in our parishes and stations, pray the rosary together, serve at Mass and in our communities, and grow in faith, friendship and leadership.
 
@@ -63,7 +63,7 @@ function feasts(year: number) {
 }
 
 export async function seed() {
-  const national = await upsertUnit({ level: "national", name: "Mary League Girls of Nigeria", shortName: "National", slug: "national", parentId: null, parentPath: "/", sortOrder: 0, patron: "The Blessed Virgin Mary, Queen of Nigeria" });
+  const national = await upsertUnit({ level: "national", name: "Mary League Girls Association of Nigeria", shortName: "National", slug: "national", parentId: null, parentPath: "/", sortOrder: 0, patron: "The Blessed Virgin Mary, Queen of Nigeria" });
   let pi = 0; let nd = 0;
   for (const p of unitsJson.provinces) {
     const prov = await upsertUnit({ level: "province", name: p.name, shortName: p.shortName, slug: p.slug, parentId: national.id, parentPath: national.path, sortOrder: pi++ });
@@ -92,16 +92,10 @@ export async function seed() {
     }
   }
 
-  const sa = superAdminUsername();
-  const pw = process.env.SUPER_ADMIN_PASSWORD;
-  const [existing] = await db.select().from(schema.users).where(eq(schema.users.username, sa));
-  if (!existing && pw) {
-    const [u] = await db.insert(schema.users).values({ username: sa, displayName: sa.charAt(0).toUpperCase() + sa.slice(1), passwordHash: await hashPassword(pw), status: "verified", isSuperAdmin: true, birthYear: null }).returning();
-    await db.insert(schema.unitAdmins).values({ unitId: national.id, userId: u.id }).onConflictDoNothing();
-    console.log(`[seed] created super-admin "${sa}" from SUPER_ADMIN_PASSWORD`);
-  } else if (existing && !existing.isSuperAdmin) {
-    await db.update(schema.users).set({ isSuperAdmin: true, status: "verified" }).where(eq(schema.users.id, existing.id));
-    await db.insert(schema.unitAdmins).values({ unitId: national.id, userId: existing.id }).onConflictDoNothing();
+  // Super-admins sign up like everyone else; anyone already registered under a listed username is promoted here.
+  for (const name of superAdminUsernames()) {
+    const [existing] = await db.select().from(schema.users).where(eq(schema.users.username, name));
+    if (existing) await promoteIfListed(existing);
   }
   console.log(`[seed] national + ${pi} provinces + ${nd} dioceses ready`);
 }

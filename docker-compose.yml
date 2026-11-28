@@ -1,4 +1,4 @@
-# Mary League Girls of Nigeria: Coolify "Docker Compose" deployment.
+# Mary League Girls Association of Nigeria: Coolify "Docker Compose" deployment.
 # In Coolify set the domain on the `web` service to https://mary.beuden.com.ng (port 3000).
 services:
   web:
@@ -10,8 +10,12 @@ services:
       APP_URL: ${APP_URL:-https://mary.beuden.com.ng}
       DATABASE_URL: postgres://${POSTGRES_USER:-maryleague}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-maryleague}
       REDIS_URL: redis://redis:6379
+      # Comma-separated usernames that become super-admins when they sign up / sign in.
       SUPER_ADMIN_USERNAME: ${SUPER_ADMIN_USERNAME:-oluebube}
-      SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
+      AUTH_SECRET: ${AUTH_SECRET:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
       MEDIA_DIR: /data/media
       S3_ENDPOINT: ${S3_ENDPOINT:-}

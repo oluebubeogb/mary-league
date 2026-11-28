@@ -1,56 +1,59 @@
 import Link from "next/link";
+import { House, Newspaper, CalendarHeart, Images, HandHeart, Sparkles, Info, Flower2, LogIn, UserRoundPlus } from "lucide-react";
+import { UserMenu } from "./UserMenu";
 
-export function Logo({ size = 36 }: { size?: number }) {
+/** Site logo: the blue-and-white rosary. */
+export function Logo({ size = 40, className = "" }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true">
-      <rect width="512" height="512" rx="120" fill="#2F62B0" />
-      <circle cx="256" cy="256" r="190" fill="none" stroke="#BBD3EE" strokeWidth="16" strokeDasharray="2 28" strokeLinecap="round" />
-      <text x="256" y="318" textAnchor="middle" fontFamily="Georgia,serif" fontSize="200" fill="#fff" fontWeight="bold">M</text>
-    </svg>
+    <span className={`logo-badge grid shrink-0 place-items-center overflow-hidden rounded-full bg-white ring-1 ring-sky/60 shadow-[0_2px_8px_rgba(47,98,176,0.18)] ${className}`} style={{ width: size, height: size }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={size > 64 ? "/brand/rosary-logo-512.png" : "/brand/rosary-logo-160.webp"} alt="" width={size} height={size} className="h-[88%] w-[88%] object-contain" />
+    </span>
   );
 }
 
 const NAV = [
-  ["/", "Home"], ["/rosary", "Rosary"], ["/news", "News"], ["/events", "Events"], ["/gallery", "Gallery"],
-  ["/prayers", "Prayers"], ["/interests", "Interests"], ["/about", "About"],
+  ["/", "Home", <House key="i" />], ["/rosary", "Rosary", <Flower2 key="i" />], ["/news", "News", <Newspaper key="i" />], ["/events", "Events", <CalendarHeart key="i" />],
+  ["/gallery", "Gallery", <Images key="i" />], ["/prayers", "Prayers", <HandHeart key="i" />], ["/interests", "Interests", <Sparkles key="i" />], ["/about", "About", <Info key="i" />],
 ] as const;
 
-export function Header({ siteName, viewer, unread }: { siteName: string; viewer: { name: string; admin: boolean; status: string } | null; unread: number }) {
+export interface HeaderViewer { name: string; username: string; avatar: string | null; admin: boolean; status: string }
+
+export function Header({ siteName, viewer, unread }: { siteName: string; viewer: HeaderViewer | null; unread: number }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-sky/40 bg-white/95 backdrop-blur">
+    <header className="site-header sticky top-0 z-40 border-b border-sky/40 bg-white/90 backdrop-blur-md">
       <div className="container-page flex h-16 items-center gap-3">
-        <Link href="/" className="flex items-center gap-2.5 no-underline" aria-label={`${siteName} home`}>
-          <Logo />
-          <span className="font-serif text-lg font-semibold leading-tight text-navy">{siteName}</span>
+        <Link href="/" className="group flex min-w-0 items-center gap-2.5 no-underline" aria-label={`${siteName} home`}>
+          <Logo className="transition-transform duration-500 group-hover:rotate-[-8deg] group-hover:scale-105" />
+          <span className="truncate font-serif text-lg font-semibold leading-tight text-navy">{siteName}</span>
         </Link>
-        <nav aria-label="Main" className="ml-6 hidden items-center gap-1 lg:flex">
-          {NAV.map(([href, label]) => (
-            <Link key={href} href={href} className="rounded-full px-3 py-1.5 text-[15px] font-semibold text-navy/80 no-underline hover:bg-mist hover:text-marian">{label}</Link>
+        <nav aria-label="Main" className="ml-4 hidden items-center gap-0.5 2xl:flex">
+          {NAV.map(([href, label, icon]) => (
+            <Link key={href} href={href} className="nav-link">
+              <span className="nav-icon" aria-hidden="true">{icon}</span>{label}
+            </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <span id="offline-badge" hidden className="chip-warn">Offline</span>
           {viewer ? (
-            <>
-              {viewer.admin && <Link href="/admin" className="btn-soft btn-sm hidden sm:inline-flex">Admin</Link>}
-              <Link href="/account" className="btn-ghost btn-sm relative" aria-label={`Your account${unread ? `, ${unread} new notifications` : ""}`}>
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-powder font-bold text-navy">{viewer.name.charAt(0).toUpperCase()}</span>
-                <span className="hidden sm:inline">{viewer.name}</span>
-                {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-[11px] font-bold text-navy">{unread}</span>}
-              </Link>
-            </>
+            <UserMenu viewer={viewer} unread={unread} />
           ) : (
             <>
-              <Link href="/login" className="btn-ghost btn-sm">Sign in</Link>
-              <Link href="/signup" className="btn-primary btn-sm">Join</Link>
+              <Link href="/login" className="btn-ghost btn-sm"><LogIn className="h-4 w-4" aria-hidden="true" />Sign in</Link>
+              <Link href="/signup" className="btn-primary btn-sm"><UserRoundPlus className="h-4 w-4" aria-hidden="true" />Join</Link>
             </>
           )}
         </div>
       </div>
-      <nav aria-label="Sections" className="flex gap-1 overflow-x-auto border-t border-sky/30 px-3 py-1.5 lg:hidden">
-        {NAV.slice(1).map(([href, label]) => (
-          <Link key={href} href={href} className="shrink-0 rounded-full px-3 py-1 text-sm font-semibold text-navy/80 no-underline hover:bg-mist">{label}</Link>
-        ))}
+      <nav aria-label="Sections" className="border-t border-sky/30 2xl:hidden">
+        <div className="no-scrollbar container-page flex gap-1 overflow-x-auto py-1.5 max-sm:px-3">
+          {NAV.slice(1).map(([href, label, icon]) => (
+            <Link key={href} href={href} className="nav-link shrink-0 text-sm">
+              <span className="nav-icon" aria-hidden="true">{icon}</span>{label}
+            </Link>
+          ))}
+        </div>
       </nav>
     </header>
   );

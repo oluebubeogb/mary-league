@@ -1,23 +1,53 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { AtSign, KeyRound, Heart, UserRoundPlus, CircleHelp } from "lucide-react";
 import { ActionForm } from "@/components/ActionForm";
 import { loginAction } from "@/app/actions/auth";
 import { Logo } from "@/components/Header";
+import { IconLabel } from "@/components/ui/Label";
+import { GoogleButton, OrDivider } from "@/components/auth/GoogleButton";
+import { googleConfigured } from "@/lib/google";
+import { getViewer } from "@/lib/auth";
+import { PasswordInput } from "@/components/auth/PasswordInput";
 
 export const metadata = { title: "Sign in" };
 
-export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const { next } = await searchParams;
+const ERRORS: Record<string, string> = {
+  "google-off": "Google sign-in isn't set up on this site yet. Please use your username, email or phone.",
+  "google-cancelled": "Google sign-in was cancelled.",
+  "google-state": "That Google sign-in link expired. Please try again.",
+  "google-failed": "We couldn't reach Google just now. Please try again.",
+  suspended: "This account is suspended. Contact your parish admin.",
+};
+
+export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
+  const { next, error } = await searchParams;
+  if (await getViewer()) redirect(next && next.startsWith("/") && !next.startsWith("//") ? next : "/account");
+  const google = googleConfigured();
   return (
-    <div className="container-page max-w-md py-12">
-      <div className="flex justify-center"><Logo size={56} /></div>
-      <h1 className="mt-4 text-center text-3xl font-semibold">Welcome back</h1>
-      <ActionForm action={loginAction} submit="Sign in" submitClass="btn-primary w-full" pendingText="Signing in…" className="card mt-6 space-y-4 p-6">
-        <input type="hidden" name="next" value={next ?? ""} />
-        <div><label className="label" htmlFor="username">Username</label><input id="username" name="username" autoComplete="username" autoCapitalize="none" required className="input" /></div>
-        <div><label className="label" htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete="current-password" required className="input" /></div>
-      </ActionForm>
-      <p className="mt-4 text-center text-sm">New here? <Link href="/signup">Join the Mary League</Link></p>
-      <p className="mt-2 text-center text-xs muted">Forgot your password? Ask your parish admin to help you.</p>
+    <div className="auth-bg">
+      <div className="container-page max-w-md py-12">
+        <div className="fade-up flex justify-center"><Logo size={76} className="float-soft" /></div>
+        <h1 className="fade-up mt-4 text-center text-3xl font-semibold" style={{ animationDelay: "60ms" }}>Welcome back <Heart className="inline h-6 w-6 fill-powder text-marian" aria-hidden="true" /></h1>
+        <p className="fade-up mt-1 text-center muted" style={{ animationDelay: "100ms" }}>Sign in with your username, email or phone number.</p>
+        {error && ERRORS[error] && <p role="alert" className="fade-up mt-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">{ERRORS[error]}</p>}
+        <div className="card fade-up mt-6 space-y-4 p-6" style={{ animationDelay: "140ms" }}>
+          {google && <><GoogleButton next={next} /><OrDivider /></>}
+          <ActionForm action={loginAction} submit="Sign in" submitClass="btn-primary w-full" pendingText="Signing in…" className="space-y-4">
+            <input type="hidden" name="next" value={next ?? ""} />
+            <div>
+              <IconLabel htmlFor="identifier" icon={<AtSign />}>Username, email or phone</IconLabel>
+              <input id="identifier" name="identifier" autoComplete="username" autoCapitalize="none" spellCheck={false} required className="input" placeholder="e.g. ada.mlg, ada@example.com or 0803 123 4567" />
+            </div>
+            <div>
+              <IconLabel htmlFor="password" icon={<KeyRound />}>Password</IconLabel>
+              <PasswordInput id="password" name="password" autoComplete="current-password" required />
+            </div>
+          </ActionForm>
+        </div>
+        <p className="fade-up mt-5 text-center text-sm" style={{ animationDelay: "180ms" }}><UserRoundPlus className="mr-1 inline h-4 w-4" aria-hidden="true" />New here? <Link href="/signup" className="font-semibold">Join the Mary League</Link></p>
+        <p className="mt-2 text-center text-xs muted"><CircleHelp className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />Forgot your password? Ask your parish admin to help you.</p>
+      </div>
     </div>
   );
 }

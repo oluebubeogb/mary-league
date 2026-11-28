@@ -133,9 +133,15 @@ export function slugify(s: string): string {
     .replace(/[’']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 }
 
-/** Usernames cannot carry phone numbers or emails. */
+export const USERNAME_MIN = 4;
+export const USERNAME_MAX = 24;
+
+/** Usernames cannot carry phone numbers or emails. At least 4 characters. */
 export function validateUsername(u: string): string | null {
-  if (!/^[a-z0-9_.]{3,24}$/.test(u)) return "3–24 characters: lowercase letters, numbers, dot or underscore.";
+  if (u.length < USERNAME_MIN) return `Your username must be at least ${USERNAME_MIN} characters.`;
+  if (u.length > USERNAME_MAX) return `Your username can be at most ${USERNAME_MAX} characters.`;
+  if (!/^[a-z0-9_.]+$/.test(u)) return "Use lowercase letters, numbers, dot or underscore only.";
+  if (/^[._]|[._]$/.test(u)) return "Your username can't start or end with a dot or underscore.";
   if (/\d{6,}/.test(u)) return "Please don't put a phone number in your username.";
   if (/@|gmail|yahoo|outlook|hotmail/.test(u)) return "Please don't put an email address in your username.";
   return null;

@@ -8,10 +8,11 @@ import { EditPanel } from "@/components/Edit";
 import { ActionForm } from "@/components/ActionForm";
 import { MarkdownField } from "@/components/fields";
 import { savePageAction } from "@/app/actions/units";
+import { Heading as LiHeading } from "lucide-react";
 
 export const metadata = { title: "Privacy and safeguarding" };
 
-const DEFAULT = `**Who we are.** The Mary League Girls of Nigeria website is run by the national executive of the association.
+const DEFAULT = `**Who we are.** The Mary League Girls Association of Nigeria website is run by the national executive of the association.
 
 **What we keep.** Your first name, username, year of birth (private, used only to set safety settings), your parish memberships, and anything you post. Email and phone are optional.
 
@@ -37,7 +38,7 @@ export default async function Privacy() {
         <EditPanel label="Edit this page" className="mt-8">
           <ActionForm action={savePageAction}>
             <input type="hidden" name="unitId" value={root.id} /><input type="hidden" name="kind" value="privacy" />
-            <div><label className="label" htmlFor="pt">Title</label><input id="pt" name="title" defaultValue={page?.title ?? "Privacy and safeguarding"} className="input" /></div>
+            <div><label className="label icon-label" htmlFor="pt"><span className="icon-chip" aria-hidden="true"><LiHeading /></span>Title</label><input id="pt" name="title" defaultValue={page?.title ?? "Privacy and safeguarding"} className="input" /></div>
             <MarkdownField name="body" defaultValue={page?.body ?? DEFAULT} rows={18} />
           </ActionForm>
         </EditPanel>

@@ -11,6 +11,10 @@ import { ImageField } from "@/components/fields";
 import { EditPanel } from "@/components/Edit";
 import { saveUnitDetailsAction, createChildUnitAction, appointAdminAction, removeAdminAction, saveCarerAction, deleteCarerAction } from "@/app/actions/units";
 import type { Carer } from "@/db/schema";
+import { AvatarField } from "@/components/fields";
+import { UnitAvatar, UserAvatar } from "@/components/ui/Avatar";
+import { IconLabel, IconTitle } from "@/components/ui/Label";
+import { Church, Link2, Sparkles, Quote, Landmark, ShieldCheck, AtSign, UsersRound, HeartHandshake, Phone, Mail, StickyNote, UserRound, BadgeCheck, Wrench } from "lucide-react";
 
 function VisSelect({ name, value }: { name: string; value: string }) {
   return (
@@ -24,13 +28,13 @@ function CarerForm({ unitId, carer, role }: { unitId: string; carer?: Carer; rol
   return (
     <ActionForm action={saveCarerAction} className="grid gap-3 sm:grid-cols-2" submit={carer ? "Save" : `Add ${role}`}>
       <input type="hidden" name="unitId" value={unitId} />{carer && <input type="hidden" name="id" value={carer.id} />}<input type="hidden" name="role" value={role} />
-      <div><label className="label" htmlFor={`ct-${carer?.id ?? role}`}>Title</label><input id={`ct-${carer?.id ?? role}`} name="title" defaultValue={carer?.title ?? (role === "chaplain" ? "Rev. Fr." : "Mrs")} className="input" /></div>
-      <div><label className="label" htmlFor={`cn-${carer?.id ?? role}`}>Name</label><input id={`cn-${carer?.id ?? role}`} name="name" required defaultValue={carer?.name} className="input" /></div>
-      <div><label className="label" htmlFor={`cp-${carer?.id ?? role}`}>Phone</label><input id={`cp-${carer?.id ?? role}`} name="phone" defaultValue={carer?.phone ?? ""} className="input" /><VisSelect name="visPhone" value={carer?.visibility.phone ?? "members"} /></div>
-      <div><label className="label" htmlFor={`ce-${carer?.id ?? role}`}>Email</label><input id={`ce-${carer?.id ?? role}`} name="email" type="email" defaultValue={carer?.email ?? ""} className="input" /><VisSelect name="visEmail" value={carer?.visibility.email ?? "members"} /></div>
-      <div className="sm:col-span-2"><label className="label" htmlFor={`cno-${carer?.id ?? role}`}>Short note</label><input id={`cno-${carer?.id ?? role}`} name="note" defaultValue={carer?.note ?? ""} className="input" placeholder="e.g. Available after Sunday Mass" /><VisSelect name="visNote" value={carer?.visibility.note ?? "public"} /></div>
+      <div><IconLabel htmlFor={`ct-${carer?.id ?? role}`} icon={<BadgeCheck />}>Title</IconLabel><input id={`ct-${carer?.id ?? role}`} name="title" defaultValue={carer?.title ?? (role === "chaplain" ? "Rev. Fr." : "Mrs")} className="input" /></div>
+      <div><IconLabel htmlFor={`cn-${carer?.id ?? role}`} icon={<UserRound />}>Name</IconLabel><input id={`cn-${carer?.id ?? role}`} name="name" required defaultValue={carer?.name} className="input" /></div>
+      <div><IconLabel htmlFor={`cp-${carer?.id ?? role}`} icon={<Phone />}>Phone</IconLabel><input id={`cp-${carer?.id ?? role}`} name="phone" defaultValue={carer?.phone ?? ""} className="input" /><VisSelect name="visPhone" value={carer?.visibility.phone ?? "members"} /></div>
+      <div><IconLabel htmlFor={`ce-${carer?.id ?? role}`} icon={<Mail />}>Email</IconLabel><input id={`ce-${carer?.id ?? role}`} name="email" type="email" defaultValue={carer?.email ?? ""} className="input" /><VisSelect name="visEmail" value={carer?.visibility.email ?? "members"} /></div>
+      <div className="sm:col-span-2"><IconLabel htmlFor={`cno-${carer?.id ?? role}`} icon={<StickyNote />}>Short note</IconLabel><input id={`cno-${carer?.id ?? role}`} name="note" defaultValue={carer?.note ?? ""} className="input" placeholder="e.g. Available after Sunday Mass" /><VisSelect name="visNote" value={carer?.visibility.note ?? "public"} /></div>
       <ImageField name="photo" label="Photo (optional)" current={mediaUrl(carer?.photo)} removeName="removePhoto" />
-      <div><label className="label" htmlFor={`cl-${carer?.id ?? role}`}>Linked account (optional)</label><input id={`cl-${carer?.id ?? role}`} name="linkedUsername" className="input" placeholder="username, if they have one" /><p className="mt-1 text-xs muted">Linked chaplains and matrons get wellbeing alerts for this unit. No account is needed otherwise.</p></div>
+      <div><IconLabel htmlFor={`cl-${carer?.id ?? role}`} icon={<Link2 />} hint="(optional)">Linked account</IconLabel><input id={`cl-${carer?.id ?? role}`} name="linkedUsername" className="input" placeholder="username, if they have one" /><p className="mt-1 text-xs muted">Linked chaplains and matrons get wellbeing alerts for this unit. No account is needed otherwise.</p></div>
     </ActionForm>
   );
 }
@@ -47,28 +51,29 @@ export async function ManageView({ ctx }: { ctx: Ctx }) {
   const cl = childLevel(unit.level);
   return (
     <div className="container-page max-w-4xl space-y-8 py-8">
-      <h1 className="section-title">Manage {unit.name}</h1>
+      <div className="fade-up flex items-center gap-4"><UnitAvatar unit={unit} size={64} /><IconTitle as="h1" icon={<Wrench />} className="section-title">Manage {unit.name}</IconTitle></div>
 
-      <section className="card p-5" aria-labelledby="det-h">
-        <h2 id="det-h" className="font-serif text-xl font-semibold">Details</h2>
+      <section className="card reveal p-5" aria-labelledby="det-h">
+        <IconTitle id="det-h" icon={<Church />} className="text-xl">Details and pictures</IconTitle>
         <ActionForm action={saveUnitDetailsAction} className="mt-3 grid gap-3 sm:grid-cols-2">
           <input type="hidden" name="unitId" value={unit.id} />
-          <div><label className="label" htmlFor="u-name">Name</label><input id="u-name" name="name" defaultValue={unit.name} className="input" /></div>
-          {unit.level !== "national" && <div><label className="label" htmlFor="u-slug">Web address</label><div className="flex items-center gap-1"><span className="text-sm muted">…/</span><input id="u-slug" name="slug" defaultValue={unit.slug} className="input" /></div><p className="mt-1 text-xs muted">Old links keep working after a change.</p></div>}
-          <div><label className="label" htmlFor="u-patron">Patron saint</label><input id="u-patron" name="patron" defaultValue={unit.patron ?? ""} className="input" /></div>
-          <div><label className="label" htmlFor="u-cath">{unit.level === "diocese" ? "Cathedral" : "Church / meeting place"}</label><input id="u-cath" name="cathedral" defaultValue={unit.cathedral ?? ""} className="input" /></div>
-          <div className="sm:col-span-2"><label className="label" htmlFor="u-tag">Tagline</label><input id="u-tag" name="tagline" defaultValue={unit.tagline ?? ""} className="input" /></div>
+          <div className="sm:col-span-2"><AvatarField name="avatar" removeName="removeAvatar" current={unit.avatarImage} label="Profile picture" fallback={<UnitAvatar unit={{ ...unit, avatarImage: null }} size={80} />} help="Shown in the round circle beside the name everywhere on the site. A photo of the church, the parish logo or the cathedral works well. Without one we show a church emblem." /></div>
+          <div><IconLabel htmlFor="u-name" icon={<Church />}>Name</IconLabel><input id="u-name" name="name" defaultValue={unit.name} className="input" /></div>
+          {unit.level !== "national" && <div><IconLabel htmlFor="u-slug" icon={<Link2 />}>Web address</IconLabel><div className="flex items-center gap-1"><span className="text-sm muted">…/</span><input id="u-slug" name="slug" defaultValue={unit.slug} className="input" /></div><p className="mt-1 text-xs muted">Old links keep working after a change.</p></div>}
+          <div><IconLabel htmlFor="u-patron" icon={<Sparkles />}>Patron saint</IconLabel><input id="u-patron" name="patron" defaultValue={unit.patron ?? ""} className="input" /></div>
+          <div><IconLabel htmlFor="u-cath" icon={<Landmark />}>{unit.level === "diocese" ? "Cathedral" : "Church / meeting place"}</IconLabel><input id="u-cath" name="cathedral" defaultValue={unit.cathedral ?? ""} className="input" /></div>
+          <div className="sm:col-span-2"><IconLabel htmlFor="u-tag" icon={<Quote />}>Tagline</IconLabel><input id="u-tag" name="tagline" defaultValue={unit.tagline ?? ""} className="input" /></div>
           <ImageField name="cover" label="Cover photo" current={mediaUrl(unit.coverImage)} removeName="removeCover" />
         </ActionForm>
       </section>
 
-      <section className="card p-5" aria-labelledby="adm-h">
-        <h2 id="adm-h" className="font-serif text-xl font-semibold">Admins of {unit.shortName ?? unit.name}</h2>
+      <section className="card reveal p-5" aria-labelledby="adm-h">
+        <IconTitle id="adm-h" icon={<ShieldCheck />} className="text-xl">Admins of {unit.shortName ?? unit.name}</IconTitle>
         <p className="text-sm muted">Admins are appointed by the level above. We recommend two admins per unit, at least one an adult.</p>
         <ul className="mt-3 divide-y divide-sky/40">
           {admins.map(({ u }) => (
             <li key={u.id} className="flex items-center gap-3 py-2">
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-powder font-bold">{u.displayName.charAt(0)}</span>
+              <UserAvatar src={u.avatarImage} name={u.displayName} size={38} />
               <span>{u.displayName} <span className="muted">@{u.username}</span>{u.isSuperAdmin && <span className="chip-gold ml-2">Super-admin</span>}</span>
               {canAppointHere && !u.isSuperAdmin && (
                 <ActionForm action={removeAdminAction} submit="Remove" submitClass="btn-danger btn-sm" className="ml-auto flex items-center gap-2">
@@ -82,21 +87,21 @@ export async function ManageView({ ctx }: { ctx: Ctx }) {
         {canAppointHere && (
           <ActionForm action={appointAdminAction} submit="Appoint admin" resetOnSuccess className="mt-3 flex flex-wrap items-end gap-2">
             <input type="hidden" name="unitId" value={unit.id} />
-            <div className="flex-1"><label className="label" htmlFor="ap-u">Username</label><input id="ap-u" name="username" required className="input" placeholder="e.g. ada.mlg" /></div>
+            <div className="flex-1"><IconLabel htmlFor="ap-u" icon={<AtSign />}>Username</IconLabel><input id="ap-u" name="username" required className="input" placeholder="e.g. ada.mlg" /></div>
           </ActionForm>
         )}
       </section>
 
       {cl && (
-        <section className="card p-5" aria-labelledby="ch-h" id="add-child">
-          <h2 id="ch-h" className="font-serif text-xl font-semibold">{LEVEL_LABEL[cl]} units and their admins</h2>
+        <section className="card reveal p-5" aria-labelledby="ch-h" id="add-child">
+          <IconTitle id="ch-h" icon={<UsersRound />} className="text-xl">{LEVEL_LABEL[cl]} units and their admins</IconTitle>
           <ul className="mt-3 divide-y divide-sky/40">
             {children.map((c) => {
               const ca = childAdmins.filter((a) => a.ua.unitId === c.id);
               return (
                 <li key={c.id} className="py-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link href={childUrl(url, c)} className="font-semibold">{c.name}</Link>
+                    <UnitAvatar unit={c} size={34} /><Link href={childUrl(url, c)} className="font-semibold">{c.name}</Link>
                     {ca.length ? <span className="text-sm muted">{ca.map((a) => `${a.u.displayName} (@${a.u.username})`).join(", ")}</span> : <span className="chip-warn">No admin</span>}
                   </div>
                   {canAppointAdmin(viewer, c, counts[unit.id] ?? 0) && (
@@ -115,10 +120,10 @@ export async function ManageView({ ctx }: { ctx: Ctx }) {
             <EditPanel label={`Add a ${LEVEL_LABEL[cl].toLowerCase()}`} className="mt-4" open={!children.length}>
               <ActionForm action={createChildUnitAction} submit={`Create ${LEVEL_LABEL[cl].toLowerCase()}`} resetOnSuccess className="grid gap-3 sm:grid-cols-2">
                 <input type="hidden" name="parentId" value={unit.id} />
-                <div><label className="label" htmlFor="nc-name">Name</label><input id="nc-name" name="name" required className="input" placeholder={cl === "parish" ? "St Michael's Parish" : cl === "deanery" ? "Aba Central Deanery" : ""} /></div>
-                <div><label className="label" htmlFor="nc-slug">Web address (optional)</label><input id="nc-slug" name="slug" className="input" placeholder="made from the name" /></div>
-                <div><label className="label" htmlFor="nc-patron">Patron saint</label><input id="nc-patron" name="patron" className="input" /></div>
-                <div><label className="label" htmlFor="nc-admin">Admin username {requiresAdmin(cl) ? "(required)" : "(optional)"}</label><input id="nc-admin" name="adminUsername" required={requiresAdmin(cl)} className="input" /></div>
+                <div><IconLabel htmlFor="nc-name" icon={<Church />}>Name</IconLabel><input id="nc-name" name="name" required className="input" placeholder={cl === "parish" ? "St Michael's Parish" : cl === "deanery" ? "Aba Central Deanery" : ""} /></div>
+                <div><IconLabel htmlFor="nc-slug" icon={<Link2 />} hint="(optional)">Web address</IconLabel><input id="nc-slug" name="slug" className="input" placeholder="made from the name" /></div>
+                <div><IconLabel htmlFor="nc-patron" icon={<Sparkles />}>Patron saint</IconLabel><input id="nc-patron" name="patron" className="input" /></div>
+                <div><IconLabel htmlFor="nc-admin" icon={<AtSign />} hint={requiresAdmin(cl) ? "(required)" : "(optional)"}>Admin username</IconLabel><input id="nc-admin" name="adminUsername" required={requiresAdmin(cl)} className="input" /></div>
                 {requiresAdmin(cl) && <p className="text-xs muted sm:col-span-2">A {cl} can&apos;t exist without an admin. She must already have an account; naming her verifies her.</p>}
               </ActionForm>
             </EditPanel>
@@ -126,8 +131,8 @@ export async function ManageView({ ctx }: { ctx: Ctx }) {
         </section>
       )}
 
-      <section className="card p-5" aria-labelledby="car-h">
-        <h2 id="car-h" className="font-serif text-xl font-semibold">Chaplain and Matron (optional)</h2>
+      <section className="card reveal p-5" aria-labelledby="car-h">
+        <IconTitle id="car-h" icon={<HeartHandshake />} className="text-xl">Chaplain and Matron (optional)</IconTitle>
         <p className="text-sm muted">They don&apos;t need an account. Choose who can see each contact detail.</p>
         <div className="mt-3 space-y-3">
           {carers.map((c) => (

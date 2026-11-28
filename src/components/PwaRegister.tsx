@@ -17,6 +17,7 @@ export function PwaRegister() {
     window.addEventListener("online", badge); window.addEventListener("offline", badge);
     const visits = Number(localStorage.getItem("mlg-visits") ?? 0) + 1;
     localStorage.setItem("mlg-visits", String(visits));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads localStorage, only available after mount
     setDismissed(visits < 2 || localStorage.getItem("mlg-install-dismissed") === "1");
     const onBip = (e: Event) => { e.preventDefault(); setInstallEvt(e as BIP); };
     window.addEventListener("beforeinstallprompt", onBip);

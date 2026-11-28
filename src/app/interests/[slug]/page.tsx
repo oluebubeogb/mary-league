@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db, schema } from "@/db";
-import { and, desc, eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { getRoot } from "@/lib/units";
 import { getViewer } from "@/lib/auth";
 import { canManageUnit } from "@/lib/permissions";
@@ -14,6 +14,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { MarkdownField, ImageField } from "@/components/fields";
 import { saveInterestAction, addResourceAction, deleteResourceAction } from "@/app/actions/admin";
 import { CarersCard } from "@/components/unit/Carers";
+import { AlignLeft as LiAlignLeft, Smile as LiSmile, Tag as LiTag } from "lucide-react";
 
 export default async function InterestPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -46,8 +47,8 @@ export default async function InterestPage({ params }: { params: Promise<{ slug:
             <EditPanel label={`Edit the ${it.name} page`}>
               <ActionForm action={saveInterestAction}>
                 <input type="hidden" name="id" value={it.id} />
-                <div className="grid gap-3 sm:grid-cols-[1fr_100px]"><div><label className="label" htmlFor="i-name">Name</label><input id="i-name" name="name" defaultValue={it.name} className="input" /></div><div><label className="label" htmlFor="i-icon">Icon</label><input id="i-icon" name="icon" defaultValue={it.icon ?? ""} className="input" /></div></div>
-                <div><label className="label" htmlFor="i-sum">Summary</label><input id="i-sum" name="summary" defaultValue={it.summary} className="input" /></div>
+                <div className="grid gap-3 sm:grid-cols-[1fr_100px]"><div><label className="label icon-label" htmlFor="i-name"><span className="icon-chip" aria-hidden="true"><LiTag /></span>Name</label><input id="i-name" name="name" defaultValue={it.name} className="input" /></div><div><label className="label icon-label" htmlFor="i-icon"><span className="icon-chip" aria-hidden="true"><LiSmile /></span>Icon</label><input id="i-icon" name="icon" defaultValue={it.icon ?? ""} className="input" /></div></div>
+                <div><label className="label icon-label" htmlFor="i-sum"><span className="icon-chip" aria-hidden="true"><LiAlignLeft /></span>Summary</label><input id="i-sum" name="summary" defaultValue={it.summary} className="input" /></div>
                 <MarkdownField name="body" defaultValue={it.body} rows={12} />
                 <ImageField name="cover" label="Cover picture" current={mediaUrl(it.coverImage)} />
               </ActionForm>

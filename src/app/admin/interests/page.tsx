@@ -1,12 +1,13 @@
+import { requireAdminViewer } from "@/lib/admin-page";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { getViewer } from "@/lib/auth";
 import { interestsList } from "@/lib/content";
 import { toggleInterestAction, saveInterestAction } from "@/app/actions/admin";
 import { ActionForm } from "@/components/ActionForm";
+import { AlignLeft as LiAlignLeft, Smile as LiSmile, Tag as LiTag } from "lucide-react";
 
 export default async function InterestsAdmin() {
-  const v = (await getViewer())!;
+  const v = await requireAdminViewer("/admin/interests"); if (!v) return null;
   if (!v.isSuperAdmin) redirect("/admin");
   const list = await interestsList(true);
   return (
@@ -25,9 +26,9 @@ export default async function InterestsAdmin() {
       <section className="card p-5">
         <h2 className="font-serif text-xl font-semibold">Add an interest</h2>
         <ActionForm action={saveInterestAction} submit="Add" resetOnSuccess className="mt-3 grid gap-3 sm:grid-cols-[1fr_100px]">
-          <div><label className="label" htmlFor="ni">Name</label><input id="ni" name="name" required className="input" placeholder="e.g. Music" /></div>
-          <div><label className="label" htmlFor="nic">Icon</label><input id="nic" name="icon" className="input" placeholder="🎵" /></div>
-          <div className="sm:col-span-2"><label className="label" htmlFor="ns">Summary</label><input id="ns" name="summary" className="input" /></div>
+          <div><label className="label icon-label" htmlFor="ni"><span className="icon-chip" aria-hidden="true"><LiTag /></span>Name</label><input id="ni" name="name" required className="input" placeholder="e.g. Music" /></div>
+          <div><label className="label icon-label" htmlFor="nic"><span className="icon-chip" aria-hidden="true"><LiSmile /></span>Icon</label><input id="nic" name="icon" className="input" placeholder="🎵" /></div>
+          <div className="sm:col-span-2"><label className="label icon-label" htmlFor="ns"><span className="icon-chip" aria-hidden="true"><LiAlignLeft /></span>Summary</label><input id="ns" name="summary" className="input" /></div>
         </ActionForm>
       </section>
     </div>

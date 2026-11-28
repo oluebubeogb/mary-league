@@ -4,7 +4,7 @@ try { execSync("redis-cli --scan --pattern 'rl:*' | xargs -r redis-cli del", { s
 import { chromium, devices } from "playwright";
 const BASE = process.argv[2] ?? "http://localhost:3000";
 const OUT = process.env.SHOTS ?? "/workspace/maryleague-shots";
-const SUPER = { u: "oluebube", p: process.env.SUPER_ADMIN_PASSWORD ?? "change-me-now-123" };
+const SUPER = { u: "oluebube", p: process.env.E2E_SUPER_PASSWORD ?? "change-me-now-123" };
 const stamp = Date.now().toString(36).slice(-4);
 const results = [];
 const check = (name, ok, extra = "") => { results.push({ name, ok }); console.log(`${ok ? "PASS" : "FAIL"} ${name}${extra ? " " + extra : ""}`); };
@@ -13,7 +13,7 @@ const browser = await chromium.launch({ channel: "chrome", headless: true });
 async function ctx(mobile = false) { return browser.newContext(mobile ? { ...devices["Pixel 7"] } : { viewport: { width: 1280, height: 900 } }); }
 async function shot(page, name, full = true) { await page.waitForLoadState("networkidle").catch(() => {}); await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: full }); }
 async function login(page, u, p) {
-  await page.goto(`${BASE}/login`); await page.fill("#username", u); await page.fill("#password", p);
+  await page.goto(`${BASE}/login`); await page.fill("#identifier", u); await page.fill("#password", p);
   await Promise.all([page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 15000 }), page.click("button:has-text('Sign in')")]);
 }
 async function formWith(page, selector) { return page.locator("form", { has: page.locator(selector) }).first(); }
@@ -116,7 +116,7 @@ const newUser = `amaka${stamp}`;
   await page.waitForURL(/gallery\/.+/, { timeout: 10000 }).catch(() => {});
   if (!/gallery\/.+/.test(page.url())) { await page.reload(); await page.locator("a", { hasText: title }).first().click(); await page.waitForURL(/gallery\/.+/); }
   await page.locator("summary", { hasText: "Add photos" }).click();
-  const imgs = [process.cwd() + "/public/images/virgin-in-prayer-1200.jpg", "/tmp/sample-a.jpg", "/tmp/sample-b.jpg"];
+  const imgs = [process.cwd() + "/public/images/mary-og-1200.jpg", "/tmp/sample-a.jpg", "/tmp/sample-b.jpg"];
   await page.setInputFiles("input[type=file][aria-label='Choose photos']", imgs);
   await page.locator("label", { hasText: "I confirm everyone" }).locator("input").check();
   await page.locator("button", { hasText: /Upload \d photo/ }).click();

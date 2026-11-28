@@ -9,6 +9,7 @@ import { Empty } from "./Shell";
 import { ActionForm } from "@/components/ActionForm";
 import { submitPrayerAction, prayedAction, reportAction } from "@/app/actions/community";
 import { PrayerDraft } from "./PrayerDraft";
+import { Eye as LiEye, UserRound as LiUserRound } from "lucide-react";
 
 export async function PrayersView({ ctx }: { ctx: Ctx }) {
   const { unit, viewer, settings } = ctx;
@@ -59,9 +60,9 @@ export async function PrayersView({ ctx }: { ctx: Ctx }) {
           {canContribute(viewer?.user ?? null) && mine.length ? (
             <ActionForm action={submitPrayerAction} submit="Share request" resetOnSuccess className="mt-3 space-y-3">
               <PrayerDraft />
-              <div><label className="label" htmlFor="pr-unit">From</label>
+              <div><label className="label icon-label" htmlFor="pr-unit"><span className="icon-chip" aria-hidden="true"><LiUserRound /></span>From</label>
                 <select id="pr-unit" name="unitId" className="input" defaultValue={mine.find((m) => m.m.isPrimary)?.unit.id}>{mine.map(({ unit: u }) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
-              <div><label className="label" htmlFor="pr-vis">Who can see it</label>
+              <div><label className="label icon-label" htmlFor="pr-vis"><span className="icon-chip" aria-hidden="true"><LiEye /></span>Who can see it</label>
                 <select id="pr-vis" name="visibility" className="input"><option value="unit">My parish</option><option value="diocese">My diocese</option><option value="national">Everyone (national)</option></select></div>
               <label className="flex items-center gap-2"><input type="checkbox" name="anonymous" /> Post anonymously (shown as &ldquo;A member&rdquo;)</label>
               <p className="text-xs muted">Every request is checked before it is shared. If you are worried or unsafe, please talk to your matron or chaplain; they are here for you.</p>

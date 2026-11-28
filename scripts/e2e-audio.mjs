@@ -9,14 +9,14 @@ const file = process.argv[3] ?? "/tmp/hm.webm";
 const b = await chromium.launch({ channel: "chrome" });
 async function login(u, p) {
   const c = await b.newContext(); const page = await c.newPage();
-  await page.goto(`${BASE}/login`); await page.fill("#username", u); await page.fill("#password", p);
+  await page.goto(`${BASE}/login`); await page.fill("#identifier", u); await page.fill("#password", p);
   await Promise.all([page.waitForURL((x) => !x.pathname.startsWith("/login")), page.click("button:has-text('Sign in')")]);
   return { c, page };
 }
 const m = await login("ada.mlg", "demo-password-123");
 const r = await m.page.request.post(`${BASE}/api/rosary/audio`, { multipart: { language: "ig", prayerKey: "hail_mary", consent: "1", file: { name: "hm.webm", mimeType: "audio/webm", buffer: fs.readFileSync(file) } } });
 console.log("upload", r.status(), await r.text());
-const a = await login("oluebube", process.env.SUPER_ADMIN_PASSWORD ?? "change-me-now-123");
+const a = await login("oluebube", process.env.E2E_SUPER_PASSWORD ?? "change-me-now-123");
 let ok = false;
 for (let i = 0; i < 20 && !ok; i++) {
   await a.page.goto(`${BASE}/admin/rosary?lang=ig`);

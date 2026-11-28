@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { LANGUAGES } from "@/lib/rosary";
+import { HandHeart as LiHandHeart, Languages as LiLanguages } from "lucide-react";
 
 type T = { key: string; title: string; text: string; hasAudio: boolean };
 
@@ -40,9 +41,9 @@ export function Recorder({ texts }: { texts: Record<string, T[]> }) {
   return (
     <div className="card mt-6 space-y-4 p-5">
       <div className="grid gap-3 sm:grid-cols-2">
-        <div><label className="label" htmlFor="rl">Language</label>
+        <div><label className="label icon-label" htmlFor="rl"><span className="icon-chip" aria-hidden="true"><LiLanguages /></span>Language</label>
           <select id="rl" className="input" value={lang} onChange={(e) => { setLang(e.target.value); setKey((texts[e.target.value] ?? [])[0]?.key); }}>{LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}</select></div>
-        <div><label className="label" htmlFor="rk">Prayer</label>
+        <div><label className="label icon-label" htmlFor="rk"><span className="icon-chip" aria-hidden="true"><LiHandHeart /></span>Prayer</label>
           <select id="rk" className="input" value={key} onChange={(e) => setKey(e.target.value)}>{list.map((t) => <option key={t.key} value={t.key}>{t.title}{t.hasAudio ? " ✓" : ""}</option>)}</select></div>
       </div>
       {cur && <div className="rounded-xl bg-mist p-4"><p className="font-semibold">{cur.title}</p><p className="mt-2 whitespace-pre-line font-serif text-xl leading-relaxed">{cur.text}</p></div>}

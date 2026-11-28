@@ -16,12 +16,12 @@ export async function saveSettingsAction(_: ActionState, fd: FormData): Promise<
   return attempt(async () => {
     const v = await requireSuper();
     const before = await getSettings();
-    for (const k of ["siteName", "shortName", "tagline", "heroTitle", "heroSubtitle", "heroCredit", "motto", "footerText"] as const) {
+    for (const k of ["siteName", "shortName", "tagline", "heroTitle", "heroSubtitle", "motto", "footerText"] as const) {
       if (fd.has(k)) await setSetting(k, str(fd, k), v.id);
     }
     const hero = await saveImage(fd.get("heroImage") as File | null, "site", 2000);
     if (hero) await setSetting("heroImage", hero, v.id);
-    if (bool(fd, "resetHero")) await setSetting("heroImage", "/images/virgin-in-prayer-1600.webp", v.id);
+    if (bool(fd, "resetHero")) await setSetting("heroImage", "/images/mary-hero-1600.webp", v.id);
     if (fd.has("blockedWords")) await setSetting("blockedWords", lines(String(fd.get("blockedWords"))), v.id);
     if (fd.has("wellbeingWords")) await setSetting("wellbeingWords", lines(String(fd.get("wellbeingWords"))), v.id);
     if (fd.has("_flags")) {

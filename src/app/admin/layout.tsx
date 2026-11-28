@@ -1,20 +1,35 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { getViewer } from "@/lib/auth";
-import { isAdminAnywhere } from "@/lib/permissions";
+import { LayoutDashboard, UserRoundCheck, ShieldAlert, Flower2, ScrollText, UsersRound, Sparkles, Bot, Settings, Lock, House, UserRound } from "lucide-react";
+import { requireAdminViewer } from "@/lib/admin-page";
 
 export const metadata = { title: "Admin" };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const v = await getViewer();
-  if (!v) redirect("/login?next=/admin");
-  if (!isAdminAnywhere(v)) redirect("/account");
-  const links: [string, string][] = [["/admin", "Dashboard"], ["/admin/approvals", "Approvals"], ["/admin/moderation", "Moderation"], ["/admin/rosary", "Rosary"], ["/admin/audit", "Audit log"]];
-  if (v.isSuperAdmin) links.push(["/admin/users", "Users"], ["/admin/interests", "Interests"], ["/admin/ai", "AI"], ["/admin/settings", "Settings"]);
+  const v = await requireAdminViewer("/admin");
+  if (!v) {
+    return (
+      <div className="container-page max-w-lg py-16">
+        <div className="card fade-up p-8 text-center">
+          <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-mist text-marian"><Lock className="h-7 w-7" aria-hidden="true" /></span>
+          <h1 className="mt-4 text-2xl font-semibold">Admins only</h1>
+          <p className="mt-2 muted">This area is for parish, diocesan and national admins. If you think you should have access, ask the admin of your parish or diocese to appoint you.</p>
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            <Link href="/account" className="btn-primary"><UserRound className="h-4 w-4" aria-hidden="true" />My account</Link>
+            <Link href="/" className="btn-soft"><House className="h-4 w-4" aria-hidden="true" />Home</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  const links: [string, string, React.ReactNode][] = [
+    ["/admin", "Dashboard", <LayoutDashboard key="i" />], ["/admin/approvals", "Approvals", <UserRoundCheck key="i" />], ["/admin/moderation", "Moderation", <ShieldAlert key="i" />],
+    ["/admin/rosary", "Rosary", <Flower2 key="i" />], ["/admin/audit", "Audit log", <ScrollText key="i" />],
+  ];
+  if (v.isSuperAdmin) links.push(["/admin/users", "Users", <UsersRound key="i" />], ["/admin/interests", "Interests", <Sparkles key="i" />], ["/admin/ai", "AI", <Bot key="i" />], ["/admin/settings", "Settings", <Settings key="i" />]);
   return (
     <div className="container-page py-6">
-      <nav aria-label="Admin" className="flex gap-1 overflow-x-auto rounded-2xl bg-mist p-1.5">
-        {links.map(([h, l]) => <Link key={h} href={h} className="shrink-0 rounded-xl px-3.5 py-1.5 text-sm font-bold text-navy no-underline hover:bg-white">{l}</Link>)}
+      <nav aria-label="Admin" className="no-scrollbar fade-up flex gap-1 overflow-x-auto rounded-2xl bg-mist p-1.5">
+        {links.map(([h, l, icon]) => <Link key={h} href={h} className="admin-tab"><span aria-hidden="true">{icon}</span>{l}</Link>)}
       </nav>
       <div className="mt-6">{children}</div>
     </div>

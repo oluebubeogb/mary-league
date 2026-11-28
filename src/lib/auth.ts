@@ -1,31 +1,88 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { cache } from "react";
-import { createHash, randomBytes } from "crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { hash, verify } from "@node-rs/argon2";
 import { db, schema } from "@/db";
 import { and, eq, gt, inArray } from "drizzle-orm";
 import type { Actor } from "./permissions";
 import type { User } from "@/db/schema";
+import { parseUsernameList } from "./identity";
 
 export const COOKIE = "mlg_session";
 const DAYS = 30;
 
-export const superAdminUsername = () => (process.env.SUPER_ADMIN_USERNAME ?? "oluebube").toLowerCase();
+/**
+ * Super-admins are listed by username in SUPER_ADMIN_USERNAME (comma-separated; SUPER_ADMIN_USERNAMES
+ * also works). They sign up like everyone else and are promoted when they register or sign in.
+ */
+export const superAdminUsernames = () => parseUsernameList(process.env.SUPER_ADMIN_USERNAME, process.env.SUPER_ADMIN_USERNAMES);
+export const isListedSuperAdmin = (username: string) => superAdminUsernames().includes(username.trim().toLowerCase());
+
+/** Promote a user to super-admin (verified, national admin) when her username is in the env list. */
+export async function promoteIfListed(u: User): Promise<User> {
+  if (!isListedSuperAdmin(u.username)) return u;
+  const [root] = await db.select({ id: schema.units.id }).from(schema.units).where(eq(schema.units.level, "national")).limit(1);
+  if (root) await db.insert(schema.unitAdmins).values({ unitId: root.id, userId: u.id }).onConflictDoNothing();
+  if (u.isSuperAdmin && u.status === "verified") return u;
+  const [updated] = await db.update(schema.users).set({ isSuperAdmin: true, status: "verified" }).where(eq(schema.users.id, u.id)).returning();
+  await db.insert(schema.auditLog).values({ actorId: u.id, unitId: root?.id ?? null, action: "super-admin.bootstrap", targetType: "user", targetId: u.id });
+  return updated ?? u;
+}
 
 export function hashPassword(pw: string) { return hash(pw, { memoryCost: 19456, timeCost: 2, parallelism: 1 }); }
-export function verifyPassword(h: string, pw: string) { return verify(h, pw).catch(() => false); }
+export function verifyPassword(h: string | null, pw: string) { return h ? verify(h, pw).catch(() => false) : Promise.resolve(false); }
 
 const sha = (t: string) => createHash("sha256").update(t).digest("hex");
 
-export async function createSession(userId: string) {
+/** Start a session. Pass a response (route handlers) to set the cookie on it directly. */
+export async function createSession(userId: string, res?: { cookies: { set: (name: string, value: string, opts: object) => unknown } }) {
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + DAYS * 86_400_000);
   await db.insert(schema.sessions).values({ id: sha(token), userId, expiresAt });
+  const opts = { httpOnly: true, sameSite: "lax" as const, path: "/", expires: expiresAt, secure: await secureCookies() };
+  if (res) { res.cookies.set(COOKIE, token, opts); return; }
   const jar = await cookies();
-  jar.set(COOKIE, token, {
-    httpOnly: true, sameSite: "lax", path: "/", expires: expiresAt,
-    secure: (process.env.APP_URL ?? "").startsWith("https://") && process.env.NODE_ENV === "production",
-  });
+  jar.set(COOKIE, token, opts);
+}
+
+/**
+ * Mark cookies Secure only when this request really arrived over HTTPS. Deciding from APP_URL
+ * alone broke sign-in on plain-HTTP hosts (browsers drop Secure cookies there, so the session
+ * vanished on the next click). COOKIE_SECURE=true|false overrides the detection.
+ */
+export async function secureCookies(): Promise<boolean> {
+  const forced = (process.env.COOKIE_SECURE ?? "").toLowerCase();
+  if (forced === "true" || forced === "1") return true;
+  if (forced === "false" || forced === "0") return false;
+  const h = await headers();
+  const proto = (h.get("x-forwarded-proto") ?? "").split(",")[0].trim().toLowerCase();
+  if (proto) return proto === "https";
+  const origin = h.get("origin") ?? h.get("referer") ?? "";
+  if (origin) return origin.startsWith("https://");
+  return false;
+}
+
+/** Secret for short-lived signed cookies (Google sign-in state). */
+function authSecret() {
+  return process.env.AUTH_SECRET || sha(`mlg:${process.env.DATABASE_URL ?? ""}:${process.env.POSTGRES_PASSWORD ?? ""}`);
+}
+export function signValue(payload: object): string {
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const mac = createHmac("sha256", authSecret()).update(body).digest("base64url");
+  return `${body}.${mac}`;
+}
+export function unsignValue<T>(token: string | undefined | null): T | null {
+  if (!token) return null;
+  const [body, mac] = token.split(".");
+  if (!body || !mac) return null;
+  const want = createHmac("sha256", authSecret()).update(body).digest();
+  const got = Buffer.from(mac, "base64url");
+  if (got.length !== want.length || !timingSafeEqual(got, want)) return null;
+  try {
+    const v = JSON.parse(Buffer.from(body, "base64url").toString()) as T & { exp?: number };
+    if (v.exp && v.exp < Date.now()) return null;
+    return v;
+  } catch { return null; }
 }
 
 export async function destroySession() {
@@ -67,6 +124,6 @@ export async function buildActor(u: User): Promise<Viewer> {
 
 export async function getUsersByIds(ids: string[]) {
   if (!ids.length) return [];
-  return db.select({ id: schema.users.id, displayName: schema.users.displayName, username: schema.users.username })
+  return db.select({ id: schema.users.id, displayName: schema.users.displayName, username: schema.users.username, avatarImage: schema.users.avatarImage })
     .from(schema.users).where(inArray(schema.users.id, ids));
 }

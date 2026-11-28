@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LANGUAGES, MYSTERY_SETS, MYSTERY_SET_LABEL, buildSequence, mysteriesForDay, type Lang, type MysterySet, type RosaryBundle } from "@/lib/rosary";
+import { Languages as LiLanguages, Sparkles as LiSparkles } from "lucide-react";
 
 const STORE = "mlg-rosary";
 type Saved = { lang: Lang; set: MysterySet; i: number; day: string; auto: boolean; size: number };
@@ -30,6 +31,7 @@ export function RosaryPlayer({ initial }: { initial: RosaryBundle }) {
   useEffect(() => {
     try {
       const s: Saved = JSON.parse(localStorage.getItem(STORE) ?? "null");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- restore saved progress from localStorage after mount
       if (s) { setLang(s.lang); setAuto(s.auto); setSize(s.size || 22); if (s.day === todayKey()) { setSet(s.set); setI(s.i); } }
     } catch {}
     loaded.current = true;
@@ -51,6 +53,7 @@ export function RosaryPlayer({ initial }: { initial: RosaryBundle }) {
   // Audio: play the clip for this step; when it ends, auto-advance if on.
   useEffect(() => {
     const el = audioRef.current; if (!el) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- keep UI in sync with the <audio> element
     if (!audio) { el.removeAttribute("src"); el.load(); setPlaying(false); return; }
     const src = el.canPlayType("audio/ogg; codecs=opus") ? audio.ogg : audio.m4a;
     if (el.getAttribute("src") !== src) { el.src = src; el.load(); }
@@ -93,11 +96,11 @@ export function RosaryPlayer({ initial }: { initial: RosaryBundle }) {
   return (
     <div>
       <div className="flex flex-wrap items-end gap-3">
-        <div><label className="label" htmlFor="r-lang">Language</label>
+        <div><label className="label icon-label" htmlFor="r-lang"><span className="icon-chip" aria-hidden="true"><LiLanguages /></span>Language</label>
           <select id="r-lang" className="input w-auto" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
             {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.native}{l.code !== "en" ? ` (${l.name})` : ""}</option>)}
           </select></div>
-        <div><label className="label" htmlFor="r-set">Mysteries</label>
+        <div><label className="label icon-label" htmlFor="r-set"><span className="icon-chip" aria-hidden="true"><LiSparkles /></span>Mysteries</label>
           <select id="r-set" className="input w-auto" value={set} onChange={(e) => { setSet(e.target.value as MysterySet); setI(0); }}>
             {MYSTERY_SETS.map((s) => <option key={s} value={s}>{MYSTERY_SET_LABEL[s]}{s === mysteriesForDay(todayDow()) ? " (today)" : ""}</option>)}
           </select></div>

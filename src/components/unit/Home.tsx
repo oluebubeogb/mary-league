@@ -15,6 +15,11 @@ import { ActionForm } from "@/components/ActionForm";
 import { ImageField, MarkdownField } from "@/components/fields";
 import { saveUnitDetailsAction, savePageAction } from "@/app/actions/units";
 import { ChildFilter } from "./ChildFilter";
+import { UnitAvatar } from "@/components/ui/Avatar";
+import { IconLabel, IconTitle } from "@/components/ui/Label";
+import { AvatarField } from "@/components/fields";
+import { Church, Newspaper, Images, CalendarHeart, Flower2, Heart, Sparkles, Quote, ArrowRight, Plus, Megaphone } from "lucide-react";
+import { Heading as LiHeading } from "lucide-react";
 
 export async function UnitHome({ ctx }: { ctx: Ctx }) {
   const { unit, url, canManage, viewer } = ctx;
@@ -34,37 +39,38 @@ export async function UnitHome({ ctx }: { ctx: Ctx }) {
     <div className="container-page grid gap-10 py-8 lg:grid-cols-[1fr_340px]">
       <div className="min-w-0 space-y-10">
         {canManage && (
-          <EditPanel label="Edit this page's heading and cover photo">
+          <EditPanel label="Edit this page's heading, picture and cover photo">
             <ActionForm action={saveUnitDetailsAction} className="grid gap-3 sm:grid-cols-2">
               <input type="hidden" name="unitId" value={unit.id} />
-              <div className="sm:col-span-2"><label className="label" htmlFor="tagline">Tagline</label><input id="tagline" name="tagline" defaultValue={unit.tagline ?? ""} className="input" placeholder="A short welcome line" /></div>
-              <div><label className="label" htmlFor="patron">Patron saint</label><input id="patron" name="patron" defaultValue={unit.patron ?? ""} className="input" /></div>
+              <div className="sm:col-span-2"><AvatarField name="avatar" removeName="removeAvatar" current={unit.avatarImage} label={`${unit.name} picture`} fallback={<UnitAvatar unit={{ ...unit, avatarImage: null }} size={80} />} help="Shown in the round circle beside the name. A photo of the church or a logo works well." /></div>
+              <div className="sm:col-span-2"><IconLabel htmlFor="tagline" icon={<Quote />}>Tagline</IconLabel><input id="tagline" name="tagline" defaultValue={unit.tagline ?? ""} className="input" placeholder="A short welcome line" /></div>
+              <div><IconLabel htmlFor="patron" icon={<Sparkles />}>Patron saint</IconLabel><input id="patron" name="patron" defaultValue={unit.patron ?? ""} className="input" /></div>
               <div><ImageField name="cover" label="Cover photo" current={mediaUrl(unit.coverImage)} removeName="removeCover" /></div>
             </ActionForm>
           </EditPanel>
         )}
 
         {about && (
-          <section aria-labelledby="about-h">
-            <h2 id="about-h" className="section-title">Welcome</h2>
+          <section aria-labelledby="about-h" className="reveal">
+            <IconTitle id="about-h" icon={<Heart />} className="section-title">Welcome</IconTitle>
             <p className="mt-2 text-lg">{excerpt(about.body, 320)}</p>
-            <Link href={sectionUrl(url, "about")} className="mt-2 inline-block font-semibold">Read more about us →</Link>
+            <Link href={sectionUrl(url, "about")} className="link-arrow mt-2 font-semibold">Read more about us <ArrowRight aria-hidden="true" /></Link>
           </section>
         )}
 
         {cl && (
-          <section aria-labelledby="children-h">
+          <section aria-labelledby="children-h" className="reveal">
             <div className="flex flex-wrap items-end justify-between gap-2">
-              <h2 id="children-h" className="section-title">{LEVEL_LABEL[cl]}{cl === "diocese" ? "s and archdioceses" : cl === "parish" ? "es" : "s"}</h2>
-              {canManage && <Link href={sectionUrl(url, "manage") + "#add-child"} className="btn-soft btn-sm">+ Add {LEVEL_LABEL[cl].toLowerCase()}</Link>}
+              <IconTitle id="children-h" icon={<Church />} className="section-title">{LEVEL_LABEL[cl]}{cl === "diocese" ? "s and archdioceses" : cl === "parish" ? "es" : "s"}</IconTitle>
+              {canManage && <Link href={sectionUrl(url, "manage") + "#add-child"} className="btn-soft btn-sm"><Plus className="h-4 w-4" aria-hidden="true" />Add {LEVEL_LABEL[cl].toLowerCase()}</Link>}
             </div>
             {children.length ? (
               <ChildFilter count={children.length}>
                 <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-filter-list>
-                  {children.map((c) => (
-                    <li key={c.id} data-name={c.name.toLowerCase()}>
-                      <Link href={childUrl(url, c)} className="card flex h-full items-center gap-3 p-4 no-underline hover:border-marian">
-                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-powder font-serif text-lg font-bold text-navy">{(c.shortName ?? c.name).replace(/^(Archdiocese|Diocese) of /, "").charAt(0)}</span>
+                  {children.map((c, i) => (
+                    <li key={c.id} data-name={c.name.toLowerCase()} className="fade-up" style={{ animationDelay: `${Math.min(i, 12) * 35}ms` }}>
+                      <Link href={childUrl(url, c)} className="card card-lift group flex h-full items-center gap-3 p-4 no-underline">
+                        <UnitAvatar unit={c} size={48} className="transition-transform duration-300 group-hover:scale-110" />
                         <span className="min-w-0">
                           <span className="block font-semibold text-navy">{c.name}</span>
                           <span className="block text-xs muted">{c.patron ?? LEVEL_LABEL[c.level]}{counts[c.id] ? "" : " · no admin yet"}</span>
@@ -80,16 +86,16 @@ export async function UnitHome({ ctx }: { ctx: Ctx }) {
           </section>
         )}
 
-        <section aria-labelledby="news-h">
-          <div className="flex items-end justify-between"><h2 id="news-h" className="section-title">News and announcements</h2><Link href={sectionUrl(url, "news")} className="text-sm font-semibold">All news →</Link></div>
+        <section aria-labelledby="news-h" className="reveal">
+          <div className="flex items-end justify-between gap-2"><IconTitle id="news-h" icon={<Newspaper />} className="section-title">News and announcements</IconTitle><Link href={sectionUrl(url, "news")} className="link-arrow shrink-0 text-sm font-semibold">All news <ArrowRight aria-hidden="true" /></Link></div>
           {news.length ? (
             <ul className="mt-4 grid gap-4 sm:grid-cols-2">
               {news.map(({ post, unit: pu }) => (
                 <li key={post.id}>
-                  <Link href={`${sectionUrl(newsUrls[pu.id], "news")}/${post.id}`} className="card block h-full overflow-hidden no-underline hover:border-marian">
-                    {post.coverImage && <img src={mediaUrl(post.coverImage)!} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover" />}
+                  <Link href={`${sectionUrl(newsUrls[pu.id], "news")}/${post.id}`} className="card card-lift group block h-full overflow-hidden no-underline">
+                    {post.coverImage && <div className="overflow-hidden"><img src={mediaUrl(post.coverImage)!} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover transition-transform duration-500 group-hover:scale-105" /></div>}
                     <div className="p-4">
-                      <div className="flex flex-wrap gap-1.5">{post.kind === "announcement" && <span className="chip-gold">Announcement</span>}{pu.id !== unit.id && <span className="chip">From {pu.shortName ?? pu.name}</span>}</div>
+                      <div className="flex flex-wrap gap-1.5">{post.kind === "announcement" && <span className="chip-gold"><Megaphone className="h-3 w-3" aria-hidden="true" />Announcement</span>}{pu.id !== unit.id && <span className="chip">From {pu.shortName ?? pu.name}</span>}</div>
                       <h3 className="mt-2 text-lg font-semibold text-navy">{post.title}</h3>
                       <p className="mt-1 text-sm muted">{fmtDate(post.publishedAt)} · {excerpt(post.body, 110)}</p>
                     </div>
@@ -101,8 +107,8 @@ export async function UnitHome({ ctx }: { ctx: Ctx }) {
         </section>
 
         {albums.length > 0 && (
-          <section aria-labelledby="gal-h">
-            <div className="flex items-end justify-between"><h2 id="gal-h" className="section-title">Gallery</h2><Link href={sectionUrl(url, "gallery")} className="text-sm font-semibold">All albums →</Link></div>
+          <section aria-labelledby="gal-h" className="reveal">
+            <div className="flex items-end justify-between gap-2"><IconTitle id="gal-h" icon={<Images />} className="section-title">Gallery</IconTitle><Link href={sectionUrl(url, "gallery")} className="link-arrow shrink-0 text-sm font-semibold">All albums <ArrowRight aria-hidden="true" /></Link></div>
             <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {albums.map(({ album, unit: au, cover, count }) => (
                 <li key={album.id}>
@@ -120,8 +126,8 @@ export async function UnitHome({ ctx }: { ctx: Ctx }) {
       </div>
 
       <aside className="space-y-6">
-        <section aria-labelledby="ev-h" className="card p-5">
-          <div className="flex items-end justify-between"><h2 id="ev-h" className="font-serif text-xl font-semibold">Upcoming</h2><Link href={sectionUrl(url, "events")} className="text-sm font-semibold">Calendar →</Link></div>
+        <section aria-labelledby="ev-h" className="card reveal p-5">
+          <div className="flex items-end justify-between gap-2"><IconTitle id="ev-h" icon={<CalendarHeart />} className="text-xl">Upcoming</IconTitle><Link href={sectionUrl(url, "events")} className="link-arrow text-sm font-semibold">Calendar <ArrowRight aria-hidden="true" /></Link></div>
           {events.length ? (
             <ul className="mt-3 space-y-3">
               {events.map(({ event }) => { const p = lagosParts(event.startsAt); return (
@@ -140,11 +146,12 @@ export async function UnitHome({ ctx }: { ctx: Ctx }) {
           ) : <p className="mt-2 text-sm muted">Nothing planned yet.</p>}
         </section>
         <CarersCard carers={carers} signedIn={!!viewer} admin={canManage} />
-        <section className="card overflow-hidden">
-          <div className="bg-marian p-5 text-white">
-            <h2 className="font-serif text-xl font-semibold text-white">Pray the rosary</h2>
-            <p className="text-sm text-white/85">In English, Igbo, Yoruba and Hausa. Works offline.</p>
-            <Link href="/rosary" className="btn mt-3 bg-white text-marian hover:bg-powder">Start praying</Link>
+        <section className="card card-lift reveal overflow-hidden">
+          <div className="rosary-card relative bg-gradient-to-br from-marian to-marian-dark p-5 text-white">
+            <img src="/brand/rosary-logo-160.webp" alt="" aria-hidden="true" className="float-soft absolute -right-3 -top-3 h-24 w-24 rounded-full bg-white/90 p-1 opacity-90 shadow-lg" />
+            <h2 className="flex items-center gap-2 font-serif text-xl font-semibold text-white"><Flower2 className="h-5 w-5" aria-hidden="true" />Pray the rosary</h2>
+            <p className="max-w-[70%] text-sm text-white/85">In English, Igbo, Yoruba and Hausa. Works offline.</p>
+            <Link href="/rosary" className="btn mt-3 bg-white text-marian hover:bg-powder">Start praying <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
           </div>
         </section>
       </aside>
@@ -172,7 +179,7 @@ export async function PageView({ ctx, kind }: { ctx: Ctx; kind: "about" | "histo
         <EditPanel label="Edit this page" className="mt-8" open={!page}>
           <ActionForm action={savePageAction}>
             <input type="hidden" name="unitId" value={unit.id} /><input type="hidden" name="kind" value={kind} />
-            <div><label className="label" htmlFor="pg-title">Title</label><input id="pg-title" name="title" defaultValue={page?.title ?? defaults[kind]} className="input" /></div>
+            <div><label className="label icon-label" htmlFor="pg-title"><span className="icon-chip" aria-hidden="true"><LiHeading /></span>Title</label><input id="pg-title" name="title" defaultValue={page?.title ?? defaults[kind]} className="input" /></div>
             <MarkdownField name="body" defaultValue={page?.body ?? ""} rows={14} />
             <ImageField name="image" label="Picture (optional)" current={mediaUrl(page?.image)} removeName="removeImage" />
           </ActionForm>

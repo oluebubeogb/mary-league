@@ -1,13 +1,13 @@
+import { requireAdminViewer } from "@/lib/admin-page";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { desc } from "drizzle-orm";
-import { getViewer } from "@/lib/auth";
 import { monthSpend, aiConfigured } from "@/lib/ai";
 import { getSettings } from "@/lib/settings";
 import { fmtDateTime } from "@/lib/format";
 
 export default async function AiPage() {
-  const v = (await getViewer())!;
+  const v = await requireAdminViewer("/admin/ai"); if (!v) return null;
   if (!v.isSuperAdmin) redirect("/admin");
   const [jobs, spend, s] = await Promise.all([db.select().from(schema.aiJobs).orderBy(desc(schema.aiJobs.createdAt)).limit(100), monthSpend(), getSettings()]);
   const pct = s.aiMonthlyBudgetUsd ? Math.min(100, Math.round((spend / s.aiMonthlyBudgetUsd) * 100)) : 0;

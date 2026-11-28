@@ -41,7 +41,7 @@ export async function attempt(fn: () => Promise<ActionState | void>): Promise<Ac
     return (await fn()) ?? { ok: true };
   } catch (e) {
     unstable_rethrow(e);
-    if (e instanceof ActionError) return { ok: false, error: e.message };
+    if (e instanceof ActionError || (e instanceof Error && (e as Error & { userFacing?: boolean }).userFacing)) return { ok: false, error: e.message };
     console.error(e);
     return { ok: false, error: "Something went wrong. Please try again." };
   }

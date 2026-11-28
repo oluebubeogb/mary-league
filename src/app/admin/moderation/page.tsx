@@ -1,7 +1,7 @@
+import { requireAdminViewer } from "@/lib/admin-page";
 import Link from "next/link";
 import { db, schema } from "@/db";
 import { and, desc, eq, inArray, or, gt } from "drizzle-orm";
-import { getViewer } from "@/lib/auth";
 import { subtreeCond } from "@/lib/admin-scope";
 import { moderateAction } from "@/app/actions/community";
 import { reviewPhotoAction } from "@/app/actions/content";
@@ -12,7 +12,7 @@ function Flags({ flags }: { flags: string[] }) {
 }
 
 export default async function Moderation() {
-  const v = (await getViewer())!;
+  const v = await requireAdminViewer("/admin/moderation"); if (!v) return null;
   const scope = subtreeCond(v);
   const [comments, prayers, photos] = await Promise.all([
     db.select({ c: schema.comments, unit: schema.units, author: schema.users.displayName }).from(schema.comments).innerJoin(schema.units, eq(schema.units.id, schema.comments.unitId)).innerJoin(schema.users, eq(schema.users.id, schema.comments.authorId))

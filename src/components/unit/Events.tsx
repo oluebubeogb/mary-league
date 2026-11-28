@@ -13,6 +13,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { MarkdownField } from "@/components/fields";
 import { saveEventAction, deleteEventAction } from "@/app/actions/content";
 import type { Event } from "@/db/schema";
+import { CalendarCheck as LiCalendarCheck, CalendarClock as LiCalendarClock, Heading as LiHeading, MapPin as LiMapPin, Sparkles as LiSparkles } from "lucide-react";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -24,6 +25,7 @@ export async function EventsView({ ctx }: { ctx: Ctx }) {
   const [y, m] = (spGet(sp, "m") ?? `${now.y}-${now.m + 1}`).split("-").map(Number);
   const year = Number.isFinite(y) ? y : now.y; const month = Number.isFinite(m) ? m - 1 : now.m;
   const from = view === "list" ? new Date() : new Date(Date.UTC(year, month, 1, -1));
+  // eslint-disable-next-line react-hooks/purity -- server component, rendered per request
   const to = view === "list" ? new Date(Date.now() + 365 * 86_400_000) : new Date(Date.UTC(year, month + 1, 1, -1));
   const rows = await eventsForUnit(unit, { from, to, includeBelow: below });
   const base = sectionUrl(url, "events");
@@ -109,14 +111,14 @@ export async function EventForm({ ctx, event }: { ctx: Ctx; event?: Event }) {
       <h1 className="section-title">{event ? "Edit event" : `New event for ${ctx.unit.name}`}</h1>
       <ActionForm action={saveEventAction} className="mt-6 space-y-4" submit={event ? "Save changes" : "Create event"}>
         <input type="hidden" name="unitId" value={ctx.unit.id} />{event && <input type="hidden" name="id" value={event.id} />}
-        <div><label className="label" htmlFor="e-title">Title</label><input id="e-title" name="title" required defaultValue={event?.title} className="input" /></div>
+        <div><label className="label icon-label" htmlFor="e-title"><span className="icon-chip" aria-hidden="true"><LiHeading /></span>Title</label><input id="e-title" name="title" required defaultValue={event?.title} className="input" /></div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <div><label className="label" htmlFor="e-start">Starts (Lagos time, WAT)</label><input id="e-start" type="datetime-local" name="startsAt" required defaultValue={toLocalInput(event?.startsAt)} className="input" /></div>
-          <div><label className="label" htmlFor="e-end">Ends (optional)</label><input id="e-end" type="datetime-local" name="endsAt" defaultValue={toLocalInput(event?.endsAt)} className="input" /></div>
+          <div><label className="label icon-label" htmlFor="e-start"><span className="icon-chip" aria-hidden="true"><LiCalendarClock /></span>Starts (Lagos time, WAT)</label><input id="e-start" type="datetime-local" name="startsAt" required defaultValue={toLocalInput(event?.startsAt)} className="input" /></div>
+          <div><label className="label icon-label" htmlFor="e-end"><span className="icon-chip" aria-hidden="true"><LiCalendarCheck /></span>Ends (optional)</label><input id="e-end" type="datetime-local" name="endsAt" defaultValue={toLocalInput(event?.endsAt)} className="input" /></div>
         </div>
-        <div><label className="label" htmlFor="e-venue">Venue</label><input id="e-venue" name="venue" defaultValue={event?.venue ?? ""} className="input" /></div>
+        <div><label className="label icon-label" htmlFor="e-venue"><span className="icon-chip" aria-hidden="true"><LiMapPin /></span>Venue</label><input id="e-venue" name="venue" defaultValue={event?.venue ?? ""} className="input" /></div>
         <MarkdownField name="description" label="Details" defaultValue={event?.description ?? ""} rows={8} />
-        <div><label className="label" htmlFor="e-int">Interest (optional)</label><select id="e-int" name="interestId" defaultValue={event?.interestId ?? ""} className="input"><option value="">None</option>{interests.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select></div>
+        <div><label className="label icon-label" htmlFor="e-int"><span className="icon-chip" aria-hidden="true"><LiSparkles /></span>Interest (optional)</label><select id="e-int" name="interestId" defaultValue={event?.interestId ?? ""} className="input"><option value="">None</option>{interests.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select></div>
         <div className="flex flex-wrap gap-x-6 gap-y-2">
           <label className="flex items-center gap-2"><input type="checkbox" name="allDay" defaultChecked={event?.allDay} /> All day</label>
           <label className="flex items-center gap-2"><input type="checkbox" name="isFeast" defaultChecked={event?.isFeast} /> Feast day</label>

@@ -116,3 +116,35 @@ describe("slugs and usernames", () => {
     expect(validateUsername("ada.mlg")).toBeNull();
   });
 });
+
+import { classifyIdentifier, normalizePhone, normalizeEmail, parseUsernameList, suggestUsername } from "@/lib/identity";
+
+describe("usernames and identifiers", () => {
+  it("requires at least 4 characters", () => {
+    expect(validateUsername("ada")).not.toBeNull();
+    expect(validateUsername("adaa")).toBeNull();
+    expect(validateUsername(".adaa")).not.toBeNull();
+  });
+  it("normalises phones and emails", () => {
+    expect(normalizePhone("0803 123 4567")).toBe("+2348031234567");
+    expect(normalizePhone("+234 803 123 4567")).toBe("+2348031234567");
+    expect(normalizePhone("2348031234567")).toBe("+2348031234567");
+    expect(normalizePhone("+44 20 7946 0958")).toBe("+442079460958");
+    expect(normalizePhone("12")).toBeNull();
+    expect(normalizeEmail(" Ada@Example.COM ")).toBe("ada@example.com");
+    expect(normalizeEmail("nope")).toBeNull();
+  });
+  it("classifies sign-in identifiers", () => {
+    expect(classifyIdentifier("Ada@x.com")).toEqual({ kind: "email", value: "ada@x.com" });
+    expect(classifyIdentifier("08031234567")).toEqual({ kind: "phone", value: "+2348031234567" });
+    expect(classifyIdentifier("@Ada.MLG")).toEqual({ kind: "username", value: "ada.mlg" });
+  });
+  it("parses the super-admin list", () => {
+    expect(parseUsernameList(" Oluebube, ada.mlg ,,", "Chi")).toEqual(["oluebube", "ada.mlg", "chi"]);
+    expect(parseUsernameList(undefined)).toEqual([]);
+  });
+  it("suggests valid usernames", () => {
+    expect(validateUsername(suggestUsername("ada.okafor@gmail.com"))).toBeNull();
+    expect(validateUsername(suggestUsername("Jo"))).toBeNull();
+  });
+});

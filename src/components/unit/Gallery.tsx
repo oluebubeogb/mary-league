@@ -13,6 +13,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { EditPanel } from "@/components/Edit";
 import { saveAlbumAction, deleteAlbumAction, updatePhotoAction, reviewPhotoAction } from "@/app/actions/content";
 import { canContribute } from "@/lib/permissions";
+import { AlignLeft as LiAlignLeft, Heading as LiHeading } from "lucide-react";
 
 export async function GalleryList({ ctx }: { ctx: Ctx }) {
   const { unit, url, canManage, sp } = ctx;
@@ -29,8 +30,8 @@ export async function GalleryList({ ctx }: { ctx: Ctx }) {
         <EditPanel label="New album" className="mt-4">
           <ActionForm action={saveAlbumAction} submit="Create album" className="grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="unitId" value={unit.id} />
-            <div><label className="label" htmlFor="a-title">Title</label><input id="a-title" name="title" required className="input" /></div>
-            <div><label className="label" htmlFor="a-desc">Description</label><input id="a-desc" name="description" className="input" /></div>
+            <div><label className="label icon-label" htmlFor="a-title"><span className="icon-chip" aria-hidden="true"><LiHeading /></span>Title</label><input id="a-title" name="title" required className="input" /></div>
+            <div><label className="label icon-label" htmlFor="a-desc"><span className="icon-chip" aria-hidden="true"><LiAlignLeft /></span>Description</label><input id="a-desc" name="description" className="input" /></div>
           </ActionForm>
         </EditPanel>
       )}
@@ -118,8 +119,8 @@ export async function AlbumView({ ctx, id }: { ctx: Ctx; id: string }) {
           <EditPanel label="Album settings" className="mt-4">
             <ActionForm action={saveAlbumAction} className="grid gap-3 sm:grid-cols-2">
               <input type="hidden" name="unitId" value={ctx.unit.id} /><input type="hidden" name="id" value={album.id} />
-              <div><label className="label" htmlFor="as-title">Title</label><input id="as-title" name="title" defaultValue={album.title} className="input" /></div>
-              <div><label className="label" htmlFor="as-desc">Description</label><input id="as-desc" name="description" defaultValue={album.description} className="input" /></div>
+              <div><label className="label icon-label" htmlFor="as-title"><span className="icon-chip" aria-hidden="true"><LiHeading /></span>Title</label><input id="as-title" name="title" defaultValue={album.title} className="input" /></div>
+              <div><label className="label icon-label" htmlFor="as-desc"><span className="icon-chip" aria-hidden="true"><LiAlignLeft /></span>Description</label><input id="as-desc" name="description" defaultValue={album.description} className="input" /></div>
             </ActionForm>
             <form action={deleteAlbumAction} className="mt-4"><input type="hidden" name="unitId" value={ctx.unit.id} /><input type="hidden" name="id" value={album.id} /><button className="btn-danger btn-sm">Delete album and all its photos</button></form>
           </EditPanel>

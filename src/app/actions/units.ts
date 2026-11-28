@@ -4,9 +4,9 @@ import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { and, eq, count } from "drizzle-orm";
 import { attempt, fail, str, bool, requireManage, requireViewer, type ActionState } from "@/lib/guard";
-import { canAppointAdmin, canCreateChild, canRemoveAdmin, requiresAdmin, slugify, validateSlug, parentPath, type Level } from "@/lib/permissions";
+import { canAppointAdmin, canCreateChild, canRemoveAdmin, requiresAdmin, slugify, validateSlug, type Level } from "@/lib/permissions";
 import { getUnit, unitUrl, getChain, urlFromChain } from "@/lib/units";
-import { saveImage } from "@/lib/uploads";
+import { saveAvatar, saveImage } from "@/lib/uploads";
 import { audit } from "@/lib/audit";
 import { notifyUsers } from "@/lib/notify";
 import type { Visibility } from "@/db/schema";
@@ -45,10 +45,14 @@ export async function saveUnitDetailsAction(_: ActionState, fd: FormData): Promi
       await db.insert(schema.slugRedirects).values({ fromPath: oldUrl, unitId: unit.id }).onConflictDoUpdate({ target: schema.slugRedirects.fromPath, set: { unitId: unit.id } });
     }
     const cover = await saveImage(fd.get("cover") as File | null, `units/${unit.id}`);
-    const before = { name: unit.name, slug: unit.slug, patron: unit.patron, tagline: unit.tagline, cathedral: unit.cathedral, coverImage: unit.coverImage };
+    const avatar = await saveAvatar(fd.get("avatar") as File | null, `units/${unit.id}`);
+    const before = { name: unit.name, slug: unit.slug, patron: unit.patron, tagline: unit.tagline, cathedral: unit.cathedral, coverImage: unit.coverImage, avatarImage: unit.avatarImage };
+    // Only touch fields the form actually sent (the home-page edit panel sends fewer fields than Manage).
+    const opt = (k: string, cur: string | null) => (fd.has(k) ? str(fd, k) || null : cur);
     const after = {
-      name, slug, patron: str(fd, "patron") || null, tagline: str(fd, "tagline") || null, cathedral: str(fd, "cathedral") || null,
+      name, slug, patron: opt("patron", unit.patron), tagline: opt("tagline", unit.tagline), cathedral: opt("cathedral", unit.cathedral),
       coverImage: bool(fd, "removeCover") ? null : cover ?? unit.coverImage,
+      avatarImage: bool(fd, "removeAvatar") ? null : avatar ?? unit.avatarImage,
     };
     await db.update(schema.units).set(after).where(eq(schema.units.id, unit.id));
     await audit(viewer.id, "unit.update", { unitId: unit.id, targetType: "unit", targetId: unit.id, before, after });

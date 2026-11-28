@@ -72,9 +72,4 @@ export async function deleteObject(key: string) {
   await fs.rm(p, { force: true }); await fs.rm(p + ".type", { force: true });
 }
 
-/** URL the browser uses. Media is proxied by the app at /media/<key> so access rules apply. */
-export function mediaUrl(key: string | null | undefined): string | null {
-  if (!key) return null;
-  if (key.startsWith("/") || key.startsWith("http")) return key;
-  return `/media/${key}`;
-}
+export { mediaUrl } from "./media-url";

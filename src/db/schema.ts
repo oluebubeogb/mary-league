@@ -27,6 +27,8 @@ export const units = pgTable("units", {
   tagline: text("tagline"),
   cathedral: text("cathedral"),
   coverImage: text("cover_image"),
+  /** Round profile picture shown in lists and avatars (falls back to a level icon). */
+  avatarImage: text("avatar_image"),
   status: text("status").notNull().default("active"),
   sortOrder: integer("sort_order").notNull().default(0),
   createdBy: uuid("created_by"),
@@ -46,11 +48,16 @@ export const slugRedirects = pgTable("slug_redirects", {
 export const users = pgTable("users", {
   id: id(),
   username: text("username").notNull().unique(),
-  passwordHash: text("password_hash").notNull(),
+  /** Null for accounts that only sign in with Google. */
+  passwordHash: text("password_hash"),
   displayName: text("display_name").notNull(),
   birthYear: integer("birth_year"),
-  email: text("email"),
-  phone: text("phone"),
+  /** Stored lower-cased; unique when set. */
+  email: text("email").unique(),
+  /** Stored normalised (+234...); unique when set. */
+  phone: text("phone").unique(),
+  googleId: text("google_id").unique(),
+  avatarImage: text("avatar_image"),
   status: userStatus("status").notNull().default("pending"),
   isSuperAdmin: boolean("is_super_admin").notNull().default(false),
   createdAt: created(),

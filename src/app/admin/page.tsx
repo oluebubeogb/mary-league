@@ -1,7 +1,7 @@
+import { requireAdminViewer } from "@/lib/admin-page";
 import Link from "next/link";
 import { db, schema } from "@/db";
 import { and, count, eq, inArray } from "drizzle-orm";
-import { getViewer } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { monthSpend, aiConfigured } from "@/lib/ai";
 import { subtreeCond } from "@/lib/admin-scope";
@@ -10,9 +10,12 @@ import { LEVEL_LABEL } from "@/lib/permissions";
 import { fmtDate } from "@/lib/format";
 import { recordBackupAction } from "@/app/actions/admin";
 import { storageDriver } from "@/lib/storage";
+import { UserRoundCheck, MessageCircleWarning, HandHeart, Images, Mic, LayoutDashboard, Church, Cpu, Eye, Wrench } from "lucide-react";
+import { IconTitle } from "@/components/ui/Label";
+import { UnitAvatar } from "@/components/ui/Avatar";
 
 export default async function AdminHome() {
-  const v = (await getViewer())!;
+  const v = await requireAdminViewer("/admin"); if (!v) return null;
   const s = await getSettings();
   const scope = subtreeCond(v);
   const [[pend], [held], [heldP], [photos], [audio]] = await Promise.all([
@@ -24,15 +27,16 @@ export default async function AdminHome() {
   ]);
   const myUnits = v.adminUnitIds.length ? await db.select().from(schema.units).where(inArray(schema.units.id, v.adminUnitIds)) : [];
   const urls = await Promise.all(myUnits.map((u) => unitUrl(u)));
+  // eslint-disable-next-line react-hooks/purity -- server component, rendered per request
   const backupAge = s.lastBackupAt ? Math.floor((Date.now() - new Date(s.lastBackupAt).getTime()) / 86_400_000) : null;
   const spend = v.isSuperAdmin ? await monthSpend() : 0;
-  const cards: [string, number, string][] = [
-    ["Members waiting", Number(pend.n), "/admin/approvals"], ["Held comments", Number(held.n), "/admin/moderation"],
-    ["Held prayer requests", Number(heldP.n), "/admin/moderation"], ["Photos to review", Number(photos.n), "/admin/moderation"], ["Recordings to review", Number(audio.n), "/admin/rosary"],
+  const cards: [string, number, string, React.ReactNode][] = [
+    ["Members waiting", Number(pend.n), "/admin/approvals", <UserRoundCheck key="i" />], ["Held comments", Number(held.n), "/admin/moderation", <MessageCircleWarning key="i" />],
+    ["Held prayer requests", Number(heldP.n), "/admin/moderation", <HandHeart key="i" />], ["Photos to review", Number(photos.n), "/admin/moderation", <Images key="i" />], ["Recordings to review", Number(audio.n), "/admin/rosary", <Mic key="i" />],
   ];
   return (
     <div className="space-y-8">
-      <h1 className="section-title">Admin dashboard</h1>
+      <IconTitle as="h1" icon={<LayoutDashboard />} className="section-title fade-up">Admin dashboard</IconTitle>
       {v.isSuperAdmin && (backupAge === null || backupAge > 8) && (
         <div role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-4">
           <p className="font-semibold text-amber-900">{backupAge === null ? "No backup recorded yet." : `Last backup was ${backupAge} days ago.`} Please follow the manual backup runbook (README → Backups).</p>
@@ -40,18 +44,18 @@ export default async function AdminHome() {
         </div>
       )}
       <ul className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {cards.map(([l, n, h]) => <li key={l}><Link href={h} className="card block p-4 no-underline hover:border-marian"><span className={`block font-serif text-3xl font-bold ${n ? "text-marian" : "text-navy/40"}`}>{n}</span><span className="text-sm text-navy">{l}</span></Link></li>)}
+        {cards.map(([l, n, h, icon], i) => <li key={l} className="fade-up" style={{ animationDelay: `${i * 50}ms` }}><Link href={h} className="card card-lift block p-4 no-underline"><span className="flex items-center justify-between"><span className={`block font-serif text-3xl font-bold ${n ? "text-marian" : "text-navy/40"}`}>{n}</span><span className={`icon-bubble ${n ? "" : "opacity-60"}`} aria-hidden="true">{icon}</span></span><span className="text-sm text-navy">{l}</span></Link></li>)}
       </ul>
       <section>
-        <h2 className="font-serif text-xl font-semibold">Units you run</h2>
+        <IconTitle icon={<Church />} className="text-xl">Units you run</IconTitle>
         <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-          {myUnits.map((u, i) => <li key={u.id} className="card flex items-center justify-between p-4"><span><span className="block font-semibold">{u.name}</span><span className="text-xs muted">{LEVEL_LABEL[u.level]}</span></span><span className="flex gap-1"><Link href={urls[i]} className="btn-ghost btn-sm">View</Link><Link href={`${urls[i] === "/" ? "" : urls[i]}/manage`} className="btn-soft btn-sm">Manage</Link></span></li>)}
+          {myUnits.map((u, i) => <li key={u.id} className="card card-lift flex items-center gap-3 p-4"><UnitAvatar unit={u} size={44} /><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{u.name}</span><span className="text-xs muted">{LEVEL_LABEL[u.level]}</span></span><span className="flex gap-1"><Link href={urls[i]} className="btn-ghost btn-sm"><Eye className="h-4 w-4" aria-hidden="true" />View</Link><Link href={`${urls[i] === "/" ? "" : urls[i]}/manage`} className="btn-soft btn-sm"><Wrench className="h-4 w-4" aria-hidden="true" />Manage</Link></span></li>)}
           {v.isSuperAdmin && !myUnits.length && <li className="text-sm muted">Super-admin: you can act anywhere.</li>}
         </ul>
       </section>
       {v.isSuperAdmin && (
         <section className="card p-5 text-sm">
-          <h2 className="font-serif text-xl font-semibold">System</h2>
+          <IconTitle icon={<Cpu />} className="text-xl">System</IconTitle>
           <ul className="mt-2 space-y-1">
             <li>AI (Replicate): {aiConfigured() ? (s.aiEnabled ? `on · $${spend.toFixed(2)} of $${s.aiMonthlyBudgetUsd} this month` : "switched off") : "no REPLICATE_API_TOKEN set (site works without it)"}</li>
             <li>Media storage: {storageDriver === "s3" ? "S3 / MinIO" : "local disk"}</li>

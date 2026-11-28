@@ -5,7 +5,7 @@ const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}
 const day = (d: Date) => { const t = new Date(d.getTime() + 3_600_000); return t.toISOString().slice(0, 10).replace(/-/g, ""); };
 
 export function icsFor(events: Event[], name: string, baseUrl: string) {
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Mary League Girls of Nigeria//EN", "CALSCALE:GREGORIAN", `X-WR-CALNAME:${esc(name)}`, "X-WR-TIMEZONE:Africa/Lagos"];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Mary League Girls Association of Nigeria//EN", "CALSCALE:GREGORIAN", `X-WR-CALNAME:${esc(name)}`, "X-WR-TIMEZONE:Africa/Lagos"];
   for (const e of events) {
     lines.push("BEGIN:VEVENT", `UID:${e.id}@mlg`, `DTSTAMP:${stamp(new Date())}`);
     if (e.allDay) {

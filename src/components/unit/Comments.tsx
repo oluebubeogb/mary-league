@@ -35,7 +35,7 @@ export async function Comments({ targetType, targetId, viewer }: { targetType: "
           <input type="hidden" name="targetType" value={targetType} /><input type="hidden" name="targetId" value={targetId} />
           <label htmlFor="comment-body" className="sr-only">Your comment</label>
           <textarea id="comment-body" name="body" rows={3} maxLength={1500} required className="input" placeholder="Write something kind…" />
-          <p className="text-xs muted">Comments are checked before they appear. Please don't share phone numbers or addresses.</p>
+          <p className="text-xs muted">Comments are checked before they appear. Please don&apos;t share phone numbers or addresses.</p>
         </ActionForm>
       ) : viewer ? (
         <p className="mt-4 text-sm muted">You can comment once your parish admin approves your membership.</p>

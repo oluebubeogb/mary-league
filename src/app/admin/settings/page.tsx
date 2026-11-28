@@ -1,5 +1,5 @@
+import { requireAdminViewer } from "@/lib/admin-page";
 import { redirect } from "next/navigation";
-import { getViewer } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { ActionForm } from "@/components/ActionForm";
 import { ImageField } from "@/components/fields";
@@ -8,13 +8,15 @@ import { mediaUrl } from "@/lib/storage";
 import { LANGUAGES } from "@/lib/rosary";
 import { aiConfigured } from "@/lib/ai";
 import { fmtDate } from "@/lib/format";
+import { Bot as LiBot, Calculator as LiCalculator, HeartPulse as LiHeartPulse, ShieldBan as LiShieldBan, Wallet as LiWallet } from "lucide-react";
+import { PenLine as LiPenLine } from "lucide-react";
 
 export default async function SettingsPage() {
-  const v = (await getViewer())!;
+  const v = await requireAdminViewer("/admin/settings"); if (!v) return null;
   if (!v.isSuperAdmin) redirect("/admin");
   const s = await getSettings();
   const T = (k: keyof typeof s, label: string, long = false) => (
-    <div className={long ? "sm:col-span-2" : ""}><label className="label" htmlFor={`s-${k}`}>{label}</label>
+    <div className={long ? "sm:col-span-2" : ""}><label className="label icon-label" htmlFor={`s-${k}`}><span className="icon-chip" aria-hidden="true"><LiPenLine /></span>{label}</label>
       {long ? <textarea id={`s-${k}`} name={k} defaultValue={String(s[k] ?? "")} rows={2} className="input" /> : <input id={`s-${k}`} name={k} defaultValue={String(s[k] ?? "")} className="input" />}</div>
   );
   return (
@@ -27,7 +29,7 @@ export default async function SettingsPage() {
           {T("heroTitle", "Home heading")}{T("motto", "Motto")}
           {T("heroSubtitle", "Home welcome line", true)}{T("tagline", "Tagline (search engines)", true)}{T("footerText", "Footer text", true)}
           <ImageField name="heroImage" label="Default hero image (used where a unit has no cover)" current={s.heroImage.startsWith("/") ? s.heroImage : mediaUrl(s.heroImage)} />
-          <div>{T("heroCredit", "Image credit")}<label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" name="resetHero" /> Reset to Sassoferrato, The Virgin in Prayer</label></div>
+          <div className="flex items-end"><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="resetHero" /> Reset to the default picture of Our Lady</label></div>
         </ActionForm>
       </section>
       <section className="card p-5">
@@ -36,8 +38,8 @@ export default async function SettingsPage() {
           <input type="hidden" name="_flags" value="1" />
           <label className="flex items-start gap-2"><input type="checkbox" name="strictModeration" defaultChecked={s.strictModeration} className="mt-1.5" /> <span>Strict mode: if the AI check is unavailable, hold comments and prayer requests for an admin</span></label>
           <label className="flex items-start gap-2"><input type="checkbox" name="prayerWallPublic" defaultChecked={s.prayerWallPublic} className="mt-1.5" /> <span>Show prayer requests to visitors who are not signed in</span></label>
-          <div><label className="label" htmlFor="bw">Blocked words (one per line): posts with these are held</label><textarea id="bw" name="blockedWords" rows={5} defaultValue={s.blockedWords.join("\n")} className="input font-mono text-sm" /></div>
-          <div><label className="label" htmlFor="ww">Wellbeing words: posts are held and the chaplain/matron alerted</label><textarea id="ww" name="wellbeingWords" rows={5} defaultValue={s.wellbeingWords.join("\n")} className="input font-mono text-sm" /></div>
+          <div><label className="label icon-label" htmlFor="bw"><span className="icon-chip" aria-hidden="true"><LiShieldBan /></span>Blocked words (one per line): posts with these are held</label><textarea id="bw" name="blockedWords" rows={5} defaultValue={s.blockedWords.join("\n")} className="input font-mono text-sm" /></div>
+          <div><label className="label icon-label" htmlFor="ww"><span className="icon-chip" aria-hidden="true"><LiHeartPulse /></span>Wellbeing words: posts are held and the chaplain/matron alerted</label><textarea id="ww" name="wellbeingWords" rows={5} defaultValue={s.wellbeingWords.join("\n")} className="input font-mono text-sm" /></div>
         </ActionForm>
       </section>
       <section className="card p-5">
@@ -46,11 +48,11 @@ export default async function SettingsPage() {
         <ActionForm action={saveSettingsAction} className="mt-3 grid gap-3 sm:grid-cols-2">
           <input type="hidden" name="_ai" value="1" />
           <label className="flex items-center gap-2 sm:col-span-2"><input type="checkbox" name="aiEnabled" defaultChecked={s.aiEnabled} /> AI features on</label>
-          <div><label className="label" htmlFor="ab">Monthly budget (USD)</label><input id="ab" name="aiMonthlyBudgetUsd" type="number" step="1" min="0" defaultValue={s.aiMonthlyBudgetUsd} className="input" /></div>
-          <div><label className="label" htmlFor="ac">Estimated cost per second of model time (USD)</label><input id="ac" name="aiCostPerSecondUsd" type="number" step="0.0001" defaultValue={s.aiCostPerSecondUsd} className="input" /></div>
-          <div><label className="label" htmlFor="mm">Moderation model</label><input id="mm" name="modelModeration" defaultValue={s.models.moderation} className="input font-mono text-sm" /></div>
-          <div><label className="label" htmlFor="mt">Translation model</label><input id="mt" name="modelTranslate" defaultValue={s.models.translate} className="input font-mono text-sm" /></div>
-          <div><label className="label" htmlFor="ma">Alt-text (vision) model</label><input id="ma" name="modelAltText" defaultValue={s.models.altText} className="input font-mono text-sm" /></div>
+          <div><label className="label icon-label" htmlFor="ab"><span className="icon-chip" aria-hidden="true"><LiWallet /></span>Monthly budget (USD)</label><input id="ab" name="aiMonthlyBudgetUsd" type="number" step="1" min="0" defaultValue={s.aiMonthlyBudgetUsd} className="input" /></div>
+          <div><label className="label icon-label" htmlFor="ac"><span className="icon-chip" aria-hidden="true"><LiCalculator /></span>Estimated cost per second of model time (USD)</label><input id="ac" name="aiCostPerSecondUsd" type="number" step="0.0001" defaultValue={s.aiCostPerSecondUsd} className="input" /></div>
+          <div><label className="label icon-label" htmlFor="mm"><span className="icon-chip" aria-hidden="true"><LiBot /></span>Moderation model</label><input id="mm" name="modelModeration" defaultValue={s.models.moderation} className="input font-mono text-sm" /></div>
+          <div><label className="label icon-label" htmlFor="mt"><span className="icon-chip" aria-hidden="true"><LiBot /></span>Translation model</label><input id="mt" name="modelTranslate" defaultValue={s.models.translate} className="input font-mono text-sm" /></div>
+          <div><label className="label icon-label" htmlFor="ma"><span className="icon-chip" aria-hidden="true"><LiBot /></span>Alt-text (vision) model</label><input id="ma" name="modelAltText" defaultValue={s.models.altText} className="input font-mono text-sm" /></div>
           <div className="sm:col-span-2"><p className="label">Text-to-speech model per language (owner/name or owner/name:version; must accept {"{ text }"} and return an audio URL)</p>
             <div className="grid gap-2 sm:grid-cols-2">{LANGUAGES.map((l) => <div key={l.code}><label className="text-xs muted" htmlFor={`tts-${l.code}`}>{l.name}</label><input id={`tts-${l.code}`} name={`tts_${l.code}`} defaultValue={s.models.tts[l.code] ?? ""} className="input font-mono text-sm" placeholder="e.g. your-org/mms-tts-hau:version" /></div>)}</div></div>
         </ActionForm>

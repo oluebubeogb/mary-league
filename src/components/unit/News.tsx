@@ -15,6 +15,7 @@ import { MarkdownField, ImageField } from "@/components/fields";
 import { savePostAction, deletePostAction } from "@/app/actions/content";
 
 import type { Post } from "@/db/schema";
+import { Heading as LiHeading, LayoutList as LiLayoutList, Sparkles as LiSparkles } from "lucide-react";
 
 export async function NewsList({ ctx }: { ctx: Ctx }) {
   const { unit, url, canManage, sp } = ctx;
@@ -63,12 +64,12 @@ export async function PostForm({ ctx, post }: { ctx: Ctx; post?: Post }) {
       <h1 className="section-title">{post ? "Edit post" : `New post for ${ctx.unit.name}`}</h1>
       <ActionForm action={savePostAction} className="mt-6 space-y-4" submit={post ? "Save changes" : "Publish"}>
         <input type="hidden" name="unitId" value={ctx.unit.id} />{post && <input type="hidden" name="id" value={post.id} />}
-        <div><label className="label" htmlFor="p-title">Title</label><input id="p-title" name="title" required defaultValue={post?.title} className="input" /></div>
+        <div><label className="label icon-label" htmlFor="p-title"><span className="icon-chip" aria-hidden="true"><LiHeading /></span>Title</label><input id="p-title" name="title" required defaultValue={post?.title} className="input" /></div>
         <MarkdownField name="body" defaultValue={post?.body ?? ""} rows={12} />
         <ImageField name="cover" label="Cover picture" current={mediaUrl(post?.coverImage)} removeName="removeCover" />
         <div className="grid gap-3 sm:grid-cols-2">
-          <div><label className="label" htmlFor="p-kind">Type</label><select id="p-kind" name="kind" defaultValue={post?.kind ?? "news"} className="input"><option value="news">News</option><option value="announcement">Announcement</option></select></div>
-          <div><label className="label" htmlFor="p-int">Interest (optional)</label><select id="p-int" name="interestId" defaultValue={post?.interestId ?? ""} className="input"><option value="">None</option>{interests.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select></div>
+          <div><label className="label icon-label" htmlFor="p-kind"><span className="icon-chip" aria-hidden="true"><LiLayoutList /></span>Type</label><select id="p-kind" name="kind" defaultValue={post?.kind ?? "news"} className="input"><option value="news">News</option><option value="announcement">Announcement</option></select></div>
+          <div><label className="label icon-label" htmlFor="p-int"><span className="icon-chip" aria-hidden="true"><LiSparkles /></span>Interest (optional)</label><select id="p-int" name="interestId" defaultValue={post?.interestId ?? ""} className="input"><option value="">None</option>{interests.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select></div>
         </div>
         <label className="flex items-start gap-2"><input type="checkbox" name="cascadeDown" defaultChecked={post?.cascadeDown} className="mt-1.5" /> <span>Also show on every page below {ctx.unit.name} (cascade down)</span></label>
         <label className="flex items-center gap-2"><input type="checkbox" name="draft" defaultChecked={post?.status === "draft"} /> Save as draft (only admins see it)</label>

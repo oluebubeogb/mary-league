@@ -1,6 +1,6 @@
+import { requireAdminViewer } from "@/lib/admin-page";
 import { db, schema } from "@/db";
-import { and, desc, eq, inArray } from "drizzle-orm";
-import { getViewer } from "@/lib/auth";
+import { desc, eq, inArray } from "drizzle-orm";
 import { getRoot } from "@/lib/units";
 import { canManageUnit } from "@/lib/permissions";
 import { ALL_KEYS, LANGUAGES } from "@/lib/rosary";
@@ -10,9 +10,10 @@ import { saveRosaryTextAction, restoreRosaryVersionAction, reviewAudioAction, re
 import { fmtDate } from "@/lib/format";
 import { aiAvailable } from "@/lib/ai";
 import Link from "next/link";
+import { Heading as LiHeading, AlignLeft as LiAlignLeft, Flower2 as LiFlower2, BookOpen as LiBookOpen } from "lucide-react";
 
 export default async function RosaryAdmin({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
-  const v = (await getViewer())!;
+  const v = await requireAdminViewer("/admin/rosary"); if (!v) return null;
   const root = await getRoot();
   const can = canManageUnit(v, root);
   const { lang: lp } = await searchParams;
@@ -71,10 +72,10 @@ export default async function RosaryAdmin({ searchParams }: { searchParams: Prom
                 <EditPanel label="Edit text" className="mt-3">
                   <ActionForm action={saveRosaryTextAction}>
                     <input type="hidden" name="language" value={lang} /><input type="hidden" name="prayerKey" value={k} />
-                    <div><label className="label" htmlFor={`t-${k}`}>Title</label><input id={`t-${k}`} name="title" defaultValue={cur?.title} className="input" /></div>
-                    <div><label className="label" htmlFor={`x-${k}`}>Text</label><textarea id={`x-${k}`} name="text" rows={6} defaultValue={cur?.text} className="input font-serif text-lg" /></div>
-                    {k.startsWith("mystery_") && <div><label className="label" htmlFor={`m-${k}`}>Meditation</label><textarea id={`m-${k}`} name="meditation" rows={2} defaultValue={cur?.meditation ?? ""} className="input" /></div>}
-                    <div><label className="label" htmlFor={`s-${k}`}>Source</label><input id={`s-${k}`} name="source" defaultValue={cur?.source ?? ""} className="input text-sm" /></div>
+                    <div><label className="label icon-label" htmlFor={`t-${k}`}><span className="icon-chip" aria-hidden="true"><LiHeading /></span>Title</label><input id={`t-${k}`} name="title" defaultValue={cur?.title} className="input" /></div>
+                    <div><label className="label icon-label" htmlFor={`x-${k}`}><span className="icon-chip" aria-hidden="true"><LiAlignLeft /></span>Text</label><textarea id={`x-${k}`} name="text" rows={6} defaultValue={cur?.text} className="input font-serif text-lg" /></div>
+                    {k.startsWith("mystery_") && <div><label className="label icon-label" htmlFor={`m-${k}`}><span className="icon-chip" aria-hidden="true"><LiFlower2 /></span>Meditation</label><textarea id={`m-${k}`} name="meditation" rows={2} defaultValue={cur?.meditation ?? ""} className="input" /></div>}
+                    <div><label className="label icon-label" htmlFor={`s-${k}`}><span className="icon-chip" aria-hidden="true"><LiBookOpen /></span>Source</label><input id={`s-${k}`} name="source" defaultValue={cur?.source ?? ""} className="input text-sm" /></div>
                     <label className="flex items-center gap-2"><input type="checkbox" name="reviewed" defaultChecked={cur ? !cur.isDraft : false} /> Reviewed by a fluent speaker or priest</label>
                   </ActionForm>
                   {lang !== "en" && <ActionForm action={requestAiAction} submit="Ask AI for a fresh draft of this prayer" submitClass="btn-ghost btn-sm" className="mt-2"><input type="hidden" name="kind" value="translate" /><input type="hidden" name="language" value={lang} /><input type="hidden" name="prayerKey" value={k} /></ActionForm>}
