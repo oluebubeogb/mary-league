@@ -6,7 +6,6 @@ import { getRoot } from "@/lib/units";
 import { getViewer } from "@/lib/auth";
 import { canManageUnit } from "@/lib/permissions";
 import { renderMarkdown, excerpt } from "@/lib/markdown";
-import { mediaUrl } from "@/lib/storage";
 import { newsForUnit, eventsForUnit, carersFor, urlsForUnits, sectionUrl } from "@/lib/content";
 import { fmtDate } from "@/lib/format";
 import { EditPanel } from "@/components/Edit";
@@ -14,7 +13,9 @@ import { ActionForm } from "@/components/ActionForm";
 import { MarkdownField, ImageField } from "@/components/fields";
 import { saveInterestAction, addResourceAction, deleteResourceAction } from "@/app/actions/admin";
 import { CarersCard } from "@/components/unit/Carers";
-import { AlignLeft as LiAlignLeft, Smile as LiSmile, Tag as LiTag } from "lucide-react";
+import { AlignLeft as LiAlignLeft, Tag as LiTag } from "lucide-react";
+import { interestImage } from "@/lib/interest-image";
+import { InterestPhoto } from "@/components/InterestPhoto";
 
 export default async function InterestPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -32,25 +33,27 @@ export default async function InterestPage({ params }: { params: Promise<{ slug:
   const urls = await urlsForUnits([...posts.map((p) => p.unit), ...events.map((e) => e.unit)]);
   return (
     <div>
-      <section className="bg-powder/50">
-        <div className="container-page py-10">
-          <Link href="/interests" className="text-sm font-semibold">← Interests</Link>
-          <h1 className="mt-2 text-4xl font-semibold"><span aria-hidden="true">{it.icon}</span> {it.name}</h1>
-          <p className="mt-2 max-w-2xl text-lg">{it.summary}</p>
+      <section className="relative overflow-hidden bg-powder/50">
+        <InterestPhoto it={it} alt="" sizes="100vw" className="hero-img absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/70 to-white/10" aria-hidden="true" />
+        <div className="container-page relative py-12 sm:py-16">
+          <Link href="/interests" className="fade-up text-sm font-semibold">← Interests</Link>
+          <h1 className="fade-up mt-2 text-4xl font-semibold sm:text-5xl" style={{ animationDelay: "60ms" }}>{it.name}</h1>
+          <p className="fade-up mt-2 max-w-2xl text-lg text-navy/80" style={{ animationDelay: "120ms" }}>{it.summary}</p>
         </div>
       </section>
       <div className="container-page grid gap-10 py-8 lg:grid-cols-[1fr_340px]">
         <div className="min-w-0 space-y-8">
-          {it.coverImage && <img src={mediaUrl(it.coverImage)!} alt="" className="w-full rounded-2xl" />}
           <div className="prose-mlg" dangerouslySetInnerHTML={{ __html: renderMarkdown(it.body) }} />
           {canEdit && (
             <EditPanel label={`Edit the ${it.name} page`}>
               <ActionForm action={saveInterestAction}>
                 <input type="hidden" name="id" value={it.id} />
-                <div className="grid gap-3 sm:grid-cols-[1fr_100px]"><div><label className="label icon-label" htmlFor="i-name"><span className="icon-chip" aria-hidden="true"><LiTag /></span>Name</label><input id="i-name" name="name" defaultValue={it.name} className="input" /></div><div><label className="label icon-label" htmlFor="i-icon"><span className="icon-chip" aria-hidden="true"><LiSmile /></span>Icon</label><input id="i-icon" name="icon" defaultValue={it.icon ?? ""} className="input" /></div></div>
+                <div><label className="label icon-label" htmlFor="i-name"><span className="icon-chip" aria-hidden="true"><LiTag /></span>Name</label><input id="i-name" name="name" defaultValue={it.name} className="input" /></div>
                 <div><label className="label icon-label" htmlFor="i-sum"><span className="icon-chip" aria-hidden="true"><LiAlignLeft /></span>Summary</label><input id="i-sum" name="summary" defaultValue={it.summary} className="input" /></div>
                 <MarkdownField name="body" defaultValue={it.body} rows={12} />
-                <ImageField name="cover" label="Cover picture" current={mediaUrl(it.coverImage)} />
+                <ImageField name="cover" label="Picture (shown on the interest card and at the top of this page)" current={interestImage(it)} />
+                {it.coverImage && <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="removeCover" /> Remove the uploaded picture (use the default image again)</label>}
               </ActionForm>
             </EditPanel>
           )}

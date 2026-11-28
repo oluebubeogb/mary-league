@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { House, Newspaper, CalendarHeart, Images, HandHeart, Sparkles, Info, Flower2, LogIn, UserRoundPlus } from "lucide-react";
+import { LogIn, UserRoundPlus } from "lucide-react";
+import { UnitFilter } from "./nav/UnitFilter";
+import { SiteNav } from "./nav/SiteNav";
 import { UserMenu } from "./UserMenu";
 
 /** Site logo: the blue-and-white rosary. */
@@ -12,49 +14,35 @@ export function Logo({ size = 40, className = "" }: { size?: number; className?:
   );
 }
 
-const NAV = [
-  ["/", "Home", <House key="i" />], ["/rosary", "Rosary", <Flower2 key="i" />], ["/news", "News", <Newspaper key="i" />], ["/events", "Events", <CalendarHeart key="i" />],
-  ["/gallery", "Gallery", <Images key="i" />], ["/prayers", "Prayers", <HandHeart key="i" />], ["/interests", "Interests", <Sparkles key="i" />], ["/about", "About", <Info key="i" />],
-] as const;
-
 export interface HeaderViewer { name: string; username: string; avatar: string | null; admin: boolean; status: string }
 
+/**
+ * Line 1: logo and name, the unit filter, then her avatar menu.
+ * Line 2: the one navigation, following the unit in view.
+ */
 export function Header({ siteName, viewer, unread }: { siteName: string; viewer: HeaderViewer | null; unread: number }) {
   return (
     <header className="site-header sticky top-0 z-40 border-b border-sky/40 bg-white/90 backdrop-blur-md">
-      <div className="container-page flex h-16 items-center gap-3">
-        <Link href="/" className="group flex min-w-0 items-center gap-2.5 no-underline" aria-label={`${siteName} home`}>
+      <div className="container-page flex h-16 items-center gap-2 sm:gap-3">
+        <Link href="/" className="group flex shrink-0 items-center gap-2.5 no-underline" aria-label={`${siteName} home`}>
           <Logo className="transition-transform duration-500 group-hover:rotate-[-8deg] group-hover:scale-105" />
-          <span className="truncate font-serif text-lg font-semibold leading-tight text-navy">{siteName}</span>
+          <span className="hidden max-w-[13rem] truncate font-serif text-lg font-semibold leading-tight text-navy sm:block lg:max-w-none">{siteName}</span>
         </Link>
-        <nav aria-label="Main" className="ml-4 hidden items-center gap-0.5 2xl:flex">
-          {NAV.map(([href, label, icon]) => (
-            <Link key={href} href={href} className="nav-link">
-              <span className="nav-icon" aria-hidden="true">{icon}</span>{label}
-            </Link>
-          ))}
-        </nav>
+        <span className="hidden h-7 w-px bg-sky/50 sm:block" aria-hidden="true" />
+        <UnitFilter />
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <span id="offline-badge" hidden className="chip-warn">Offline</span>
           {viewer ? (
             <UserMenu viewer={viewer} unread={unread} />
           ) : (
             <>
-              <Link href="/login" className="btn-ghost btn-sm"><LogIn className="h-4 w-4" aria-hidden="true" />Sign in</Link>
-              <Link href="/signup" className="btn-primary btn-sm"><UserRoundPlus className="h-4 w-4" aria-hidden="true" />Join</Link>
+              <Link href="/login" className="btn-ghost btn-sm max-sm:px-2.5!"><LogIn className="h-4 w-4" aria-hidden="true" /><span className="max-[380px]:sr-only">Sign in</span></Link>
+              <Link href="/signup" className="btn-primary btn-sm max-sm:hidden"><UserRoundPlus className="h-4 w-4" aria-hidden="true" />Join</Link>
             </>
           )}
         </div>
       </div>
-      <nav aria-label="Sections" className="border-t border-sky/30 2xl:hidden">
-        <div className="no-scrollbar container-page flex gap-1 overflow-x-auto py-1.5 max-sm:px-3">
-          {NAV.slice(1).map(([href, label, icon]) => (
-            <Link key={href} href={href} className="nav-link shrink-0 text-sm">
-              <span className="nav-icon" aria-hidden="true">{icon}</span>{label}
-            </Link>
-          ))}
-        </div>
-      </nav>
+      <SiteNav />
     </header>
   );
 }

@@ -4,7 +4,7 @@ import { cache } from "react";
 import type { Unit } from "@/db/schema";
 import { RESERVED_SLUGS } from "./permissions";
 
-export const SECTIONS = ["about", "history", "patron", "news", "events", "gallery", "prayers", "manage"] as const;
+export const SECTIONS = ["about", "history", "patron", "news", "events", "gallery", "prayers", "rosary", "manage"] as const;
 export type Section = (typeof SECTIONS)[number];
 
 export const getRoot = cache(async (): Promise<Unit> => {

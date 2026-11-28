@@ -3,8 +3,7 @@ import type { Unit } from "@/db/schema";
 import { LEVEL_LABEL } from "@/lib/permissions";
 import { mediaUrl } from "@/lib/storage";
 import { urlFromChain } from "@/lib/units";
-import { sectionUrl } from "@/lib/content";
-import { House, Info, Newspaper, CalendarHeart, Images, HandHeart, Wrench, Sparkles, Flower2 } from "lucide-react";
+import { Sparkles, Flower2 } from "lucide-react";
 import { UnitAvatar } from "@/components/ui/Avatar";
 
 export function Breadcrumbs({ chain, extra }: { chain: Unit[]; extra?: { label: string; href?: string }[] }) {
@@ -54,26 +53,6 @@ export function UnitHero({ unit, chain, heroImage, title, subtitle, compact, ext
         {children && <div className="fade-up mt-6 flex flex-wrap gap-2" style={{ animationDelay: "230ms" }}>{children}</div>}
       </div>
     </section>
-  );
-}
-
-const TAB_ICONS: Record<string, React.ReactNode> = {
-  "": <House />, about: <Info />, news: <Newspaper />, events: <CalendarHeart />, gallery: <Images />, prayers: <HandHeart />, manage: <Wrench />,
-};
-
-export function SectionTabs({ base, active, canManage }: { base: string; active: string; canManage: boolean }) {
-  const tabs = [["", "Home"], ["about", "About"], ["news", "News"], ["events", "Events"], ["gallery", "Gallery"], ["prayers", "Prayers"]];
-  if (canManage) tabs.push(["manage", "Manage"]);
-  return (
-    <nav aria-label="Unit sections" className="border-b border-sky/40 bg-white">
-      <div className="no-scrollbar container-page flex gap-1 overflow-x-auto py-2">
-        {tabs.map(([s, label]) => {
-          const href = s ? sectionUrl(base, s) : base;
-          const on = active === s;
-          return <Link key={s} href={href} aria-current={on ? "page" : undefined} className={`tab-pill ${on ? "tab-pill-on" : ""} ${s === "manage" ? "ml-auto" : ""}`}><span aria-hidden="true">{TAB_ICONS[s]}</span>{label}</Link>;
-        })}
-      </div>
-    </nav>
   );
 }
 

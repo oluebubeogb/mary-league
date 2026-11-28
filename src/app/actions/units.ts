@@ -1,5 +1,6 @@
 "use server";
 import { refresh } from "next/cache";
+import { cleanRich } from "@/lib/markdown";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { and, eq, count } from "drizzle-orm";
@@ -187,7 +188,7 @@ export async function savePageAction(_: ActionState, fd: FormData): Promise<Acti
     if (!["about", "history", "patron", "privacy"].includes(kind)) fail("Unknown page.");
     if (kind === "privacy" && unit.level !== "national") fail("Privacy page is national only.");
     const title = str(fd, "title") || kind;
-    const body = String(fd.get("body") ?? "").slice(0, 50_000);
+    const body = cleanRich(String(fd.get("body") ?? ""), 60_000);
     const image = await saveImage(fd.get("image") as File | null, `pages/${unit.id}`);
     const [cur] = await db.select().from(schema.pages).where(and(eq(schema.pages.unitId, unit.id), eq(schema.pages.kind, kind), eq(schema.pages.locale, "en")));
     const img = bool(fd, "removeImage") ? null : image ?? cur?.image ?? null;

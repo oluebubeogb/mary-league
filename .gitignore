@@ -46,3 +46,4 @@ media-data/
 media-backup/
 test-results/
 !.env.example
+dump.rdb

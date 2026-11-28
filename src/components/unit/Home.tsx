@@ -21,13 +21,15 @@ import { AvatarField } from "@/components/fields";
 import { Church, Newspaper, Images, CalendarHeart, Flower2, Heart, Sparkles, Quote, ArrowRight, Plus, Megaphone } from "lucide-react";
 import { Heading as LiHeading } from "lucide-react";
 
+const PLURAL: Record<string, string> = { province: "Provinces", diocese: "Dioceses and archdioceses", deanery: "Deaneries", parish: "Parishes", station: "Stations" };
+
 export async function UnitHome({ ctx }: { ctx: Ctx }) {
-  const { unit, url, canManage, viewer } = ctx;
+  const { unit, url, canManage, viewer, below } = ctx;
   const [children, news, events, albums, carers, [about]] = await Promise.all([
     getChildren(unit.id),
-    newsForUnit(unit, { limit: 4 }),
-    eventsForUnit(unit, { from: new Date(), limit: 5 }),
-    albumsForUnit(unit, { includeBelow: true, limit: 4 }),
+    newsForUnit(unit, { limit: 4, includeBelow: below }),
+    eventsForUnit(unit, { from: new Date(), limit: 5, includeBelow: below }),
+    albumsForUnit(unit, { includeBelow: below, limit: 4 }),
     carersFor(unit.id),
     db.select().from(schema.pages).where(and(eq(schema.pages.unitId, unit.id), eq(schema.pages.kind, "about"))),
   ]);
@@ -61,7 +63,7 @@ export async function UnitHome({ ctx }: { ctx: Ctx }) {
         {cl && (
           <section aria-labelledby="children-h" className="reveal">
             <div className="flex flex-wrap items-end justify-between gap-2">
-              <IconTitle id="children-h" icon={<Church />} className="section-title">{LEVEL_LABEL[cl]}{cl === "diocese" ? "s and archdioceses" : cl === "parish" ? "es" : "s"}</IconTitle>
+              <IconTitle id="children-h" icon={<Church />} className="section-title">{PLURAL[cl] ?? LEVEL_LABEL[cl]}</IconTitle>
               {canManage && <Link href={sectionUrl(url, "manage") + "#add-child"} className="btn-soft btn-sm"><Plus className="h-4 w-4" aria-hidden="true" />Add {LEVEL_LABEL[cl].toLowerCase()}</Link>}
             </div>
             {children.length ? (
@@ -81,7 +83,7 @@ export async function UnitHome({ ctx }: { ctx: Ctx }) {
                 </ul>
               </ChildFilter>
             ) : (
-              <div className="mt-4"><Empty>No {LEVEL_LABEL[cl].toLowerCase()}es listed yet.{canManage ? " Add the first one, with her admin." : " Your admins will add them soon."}</Empty></div>
+              <div className="mt-4"><Empty>No {(PLURAL[cl] ?? LEVEL_LABEL[cl]).toLowerCase()} listed yet.{canManage ? " Add the first one, with her admin." : " Your admins will add them soon."}</Empty></div>
             )}
           </section>
         )}

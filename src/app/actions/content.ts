@@ -1,5 +1,6 @@
 "use server";
 import { refresh } from "next/cache";
+import { cleanRich } from "@/lib/markdown";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { and, eq } from "drizzle-orm";
@@ -26,7 +27,7 @@ export async function savePostAction(_: ActionState, fd: FormData): Promise<Acti
     if (!title) fail("Add a title.");
     const cover = await saveImage(fd.get("cover") as File | null, `posts/${unit.id}`);
     const values = {
-      title, body: String(fd.get("body") ?? "").slice(0, 50_000), kind: str(fd, "kind") === "announcement" ? "announcement" : "news",
+      title, body: cleanRich(String(fd.get("body") ?? ""), 60_000), kind: str(fd, "kind") === "announcement" ? "announcement" : "news",
       cascadeDown: bool(fd, "cascadeDown"), interestId: str(fd, "interestId") || null, status: bool(fd, "draft") ? "draft" : "published", updatedAt: new Date(),
     };
     let postId = id;
@@ -63,7 +64,7 @@ export async function saveEventAction(_: ActionState, fd: FormData): Promise<Act
     if (!title || !startsAt) fail("Add a title and a start date.");
     if (endsAt && endsAt < startsAt!) fail("The end is before the start.");
     const values = {
-      title, description: String(fd.get("description") ?? "").slice(0, 20_000), venue: str(fd, "venue") || null,
+      title, description: cleanRich(String(fd.get("description") ?? ""), 30_000), venue: str(fd, "venue") || null,
       startsAt: startsAt!, endsAt, allDay: bool(fd, "allDay"), isFeast: bool(fd, "isFeast"), cascadeDown: bool(fd, "cascadeDown"),
       interestId: str(fd, "interestId") || null,
     };

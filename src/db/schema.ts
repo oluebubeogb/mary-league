@@ -270,9 +270,25 @@ export const rosaryTexts = pgTable("rosary_texts", {
   createdAt: created(),
 }, (t) => [uniqueIndex("rosary_texts_version").on(t.language, t.prayerKey, t.version)]);
 
+/** Rosary languages and dialects. A dialect has a parent language and shows as "Igbo (Umuahia)", tag "ig-umuahia". */
+export const rosaryLanguages = pgTable("rosary_languages", {
+  code: text("code").primaryKey(), // BCP-47-ish tag: "ig", "ig-umuahia"
+  name: text("name").notNull(), // English name; for a dialect just the dialect part ("Umuahia")
+  nativeName: text("native_name"),
+  parentCode: text("parent_code"),
+  /** Other names and ISO codes that mean the same language (lower-case), used to block duplicates. */
+  aliases: jsonb("aliases").$type<string[]>().notNull().default([]),
+  enabled: boolean("enabled").notNull().default(true),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdBy: uuid("created_by"),
+  createdAt: created(),
+});
+
 export const rosaryAudio = pgTable("rosary_audio", {
   id: id(),
   language: text("language").notNull(),
+  /** Unit the recording belongs to (null = platform default, used everywhere as the last fallback). */
+  unitId: uuid("unit_id").references(() => units.id, { onDelete: "cascade" }),
   prayerKey: text("prayer_key").notNull(),
   voiceUserId: uuid("voice_user_id"),
   voiceCredit: text("voice_credit"),
@@ -282,7 +298,7 @@ export const rosaryAudio = pgTable("rosary_audio", {
   status: audioStatus("status").notNull().default("processing"),
   reviewedBy: uuid("reviewed_by"),
   createdAt: created(),
-});
+}, (t) => [index("rosary_audio_lookup").on(t.language, t.prayerKey, t.status)]);
 
 export const siteSettings = pgTable("site_settings", {
   key: text("key").primaryKey(),
@@ -335,3 +351,4 @@ export type Membership = typeof memberships.$inferSelect;
 export type Post = typeof posts.$inferSelect;
 export type Event = typeof events.$inferSelect;
 export type Carer = typeof carers.$inferSelect;
+export type RosaryLanguage = typeof rosaryLanguages.$inferSelect;

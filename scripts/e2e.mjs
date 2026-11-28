@@ -4,7 +4,7 @@ try { execSync("redis-cli --scan --pattern 'rl:*' | xargs -r redis-cli del", { s
 import { chromium, devices } from "playwright";
 const BASE = process.argv[2] ?? "http://localhost:3000";
 const OUT = process.env.SHOTS ?? "/workspace/maryleague-shots";
-const SUPER = { u: "oluebube", p: process.env.E2E_SUPER_PASSWORD ?? "change-me-now-123" };
+const SUPER = { u: process.env.E2E_SUPER_USER ?? "oluebube", p: process.env.E2E_SUPER_PASSWORD ?? "change-me-now-123" };
 const stamp = Date.now().toString(36).slice(-4);
 const results = [];
 const check = (name, ok, extra = "") => { results.push({ name, ok }); console.log(`${ok ? "PASS" : "FAIL"} ${name}${extra ? " " + extra : ""}`); };
@@ -39,7 +39,7 @@ const newUser = `amaka${stamp}`;
   const c = await ctx(); const page = await c.newPage();
   await page.goto(`${BASE}/signup`);
   const say = async (t) => { await page.fill("#chat-in", t); await page.press("#chat-in", "Enter"); await page.waitForTimeout(200); };
-  await say("Amaka"); await say(newUser); await say("2004");
+  await say("Amaka"); await say(newUser); await page.click("button:has-text('Skip')"); await page.waitForTimeout(200); await say("2004");
   await page.selectOption("#sd", { label: "Catholic Diocese of Aba" }).catch(async () => { const opts = await page.locator("#sd option").allInnerTexts(); await page.selectOption("#sd", { label: opts.find((o) => o.includes("Aba")) }); });
   await page.waitForSelector("#sp", { timeout: 5000 });
   await shot(page, "08-signup-chat", false);

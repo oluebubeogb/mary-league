@@ -1,5 +1,6 @@
 "use server";
 import { refresh } from "next/cache";
+import { cleanRich } from "@/lib/markdown";
 import { db, schema } from "@/db";
 import { and, eq, isNull } from "drizzle-orm";
 import { attempt, fail, str, bool, requireSuper, requireViewer, requireManage, type ActionState } from "@/lib/guard";
@@ -8,7 +9,7 @@ import { saveImage } from "@/lib/uploads";
 import { audit } from "@/lib/audit";
 import { slugify, validateSlug } from "@/lib/permissions";
 import { getRoot } from "@/lib/units";
-import { LANGUAGES } from "@/lib/rosary";
+import { getLanguages } from "@/lib/rosary-server";
 
 const lines = (v: string) => v.split(/[\n,]/).map((s) => s.trim().toLowerCase()).filter(Boolean);
 
@@ -36,7 +37,7 @@ export async function saveSettingsAction(_: ActionState, fd: FormData): Promise<
       const cps = Number(str(fd, "aiCostPerSecondUsd"));
       if (Number.isFinite(cps) && cps > 0) await setSetting("aiCostPerSecondUsd", cps, v.id);
       const tts: Record<string, string> = {};
-      for (const l of LANGUAGES) tts[l.code] = str(fd, `tts_${l.code}`);
+      for (const l of await getLanguages(true)) if (fd.has(`tts_${l.code}`)) tts[l.code] = str(fd, `tts_${l.code}`);
       await setSetting("models", { moderation: str(fd, "modelModeration"), translate: str(fd, "modelTranslate"), altText: str(fd, "modelAltText"), tts }, v.id);
     }
     await audit(v.id, "settings.update", { before: { siteName: before.siteName, tagline: before.tagline } });
@@ -63,10 +64,10 @@ export async function saveInterestAction(_: ActionState, fd: FormData): Promise<
     const name = str(fd, "name");
     if (!name) fail("Name is required.");
     const cover = await saveImage(fd.get("cover") as File | null, "interests");
-    const values = { name, summary: str(fd, "summary"), body: String(fd.get("body") ?? ""), icon: str(fd, "icon") || null };
+    const values = { name, summary: str(fd, "summary"), body: cleanRich(String(fd.get("body") ?? "")), ...(fd.has("icon") ? { icon: str(fd, "icon") || null } : {}) };
     if (id) {
       const [cur] = await db.select().from(schema.interests).where(eq(schema.interests.id, id));
-      await db.update(schema.interests).set({ ...values, coverImage: cover ?? cur?.coverImage ?? null, ...(fd.has("_enabled") ? { enabled: bool(fd, "enabled") } : {}) }).where(eq(schema.interests.id, id));
+      await db.update(schema.interests).set({ ...values, coverImage: bool(fd, "removeCover") ? null : cover ?? cur?.coverImage ?? null, ...(fd.has("_enabled") ? { enabled: bool(fd, "enabled") } : {}) }).where(eq(schema.interests.id, id));
     } else {
       if (!v.isSuperAdmin) fail("Only the super-admin adds new interests.");
       const slug = str(fd, "slug") || slugify(name);

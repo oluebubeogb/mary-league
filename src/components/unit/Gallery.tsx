@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { db, schema } from "@/db";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Ctx } from "./ctx";
-import { spGet } from "./ctx";
 import { albumsForUnit, sectionUrl, urlsForUnits } from "@/lib/content";
 import { Empty } from "./Shell";
 import { Comments } from "./Comments";
@@ -16,15 +15,13 @@ import { canContribute } from "@/lib/permissions";
 import { AlignLeft as LiAlignLeft, Heading as LiHeading } from "lucide-react";
 
 export async function GalleryList({ ctx }: { ctx: Ctx }) {
-  const { unit, url, canManage, sp } = ctx;
-  const below = spGet(sp, "below") !== "0";
+  const { unit, canManage, below } = ctx;
   const albums = await albumsForUnit(unit, { includeBelow: below, limit: 120 });
   const urls = await urlsForUnits(albums.map((a) => a.unit));
   return (
     <div className="container-page py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="section-title">Gallery</h1>
-        <Link href={`${sectionUrl(url, "gallery")}?below=${below ? "0" : "1"}`} className="btn-soft btn-sm">{below ? "Only this level" : "Include levels below"}</Link>
       </div>
       {canManage && (
         <EditPanel label="New album" className="mt-4">

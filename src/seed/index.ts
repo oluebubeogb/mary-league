@@ -34,6 +34,7 @@ The white of our uniform recalls her purity; the blue recalls her as Queen of He
 };
 
 const INTERESTS = [
+  { slug: "faith", name: "Faith", icon: "✝️", summary: "Grow closer to God with Mary: the rosary, the Mass, Scripture and the saints.", body: "Our faith is the heart of the Mary League. Pray the rosary together, love the Holy Mass, read Scripture and learn from the saints, with Mary our Mother leading us to Jesus.\n\n*Admins: edit this page to add retreats, catechism classes and prayer programmes.*" },
   { slug: "tech", name: "Tech", icon: "💻", summary: "Digital skills, coding and staying safe online.", body: "Learn digital skills together: phone and computer basics, coding clubs, design, and how to stay safe online.\n\n*Admins: edit this page to add programmes, mentors and resources.*" },
   { slug: "wellbeing", name: "Wellbeing", icon: "🌿", summary: "Health, care and someone to talk to: our chaplains and matrons.", body: "Your wellbeing matters. Talk to your parish matron or chaplain about anything that worries you. Find tips on health, rest, friendship and prayer.\n\nIf you are in danger right now, tell a trusted adult or call **112**.\n\n*Admins: edit this page to add local helplines and programmes.*" },
   { slug: "leadership", name: "Leadership", icon: "⭐", summary: "Serve, lead and speak up with confidence.", body: "Grow as a servant leader like Mary: run meetings, plan events, speak in public and serve your parish.\n\n*Admins: edit this page to add trainings and opportunities.*" },

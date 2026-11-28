@@ -59,9 +59,12 @@ node scripts/e2e.mjs             # browser walkthrough + screenshots into /works
 node scripts/e2e-audio.mjs       # recording -> processing -> approval -> rosary bundle
 node scripts/e2e-offline.mjs     # service worker: offline rosary, cached pages, offline fallback
 node scripts/e2e-auth.mjs        # sign-up/sign-in by username, email, phone; env super-admin; avatar menu; /admin as a member; uploads
+node scripts/e2e-round2.mjs      # header unit filter + scope, unified nav, rich text, per-unit rosary audio, languages/dialects,
+                                 # higher-admin powers, interests, rosary layout (run after e2e-auth.mjs)
+node scripts/screens-round2.mjs http://localhost:3000 ./screens   # key-page screenshots
 ```
 
-`e2e.mjs` / `e2e-audio.mjs` sign in as the super-admin `oluebube`: create that account first by signing up, and pass its password as `E2E_SUPER_PASSWORD`. `e2e-auth.mjs` expects `chiamaka` to be in `SUPER_ADMIN_USERNAME` (and not registered yet).
+`e2e.mjs` / `e2e-audio.mjs` sign in as the super-admin `oluebube` (override with `E2E_SUPER_USER`): create that account first by signing up, and pass its password as `E2E_SUPER_PASSWORD`. `e2e-round2.mjs` uses `chiamaka` / `lovely-pass-123` as created by `e2e-auth.mjs`, plus the demo accounts. `e2e-auth.mjs` expects `chiamaka` to be in `SUPER_ADMIN_USERNAME` (and not registered yet).
 
 The browser scripts use Playwright with the installed Google Chrome (`channel: "chrome"`).
 
@@ -186,6 +189,39 @@ How AI use is controlled:
 - **Memberships:** a member can belong to several parishes, with one primary. The parish admin approves, with escalation as described above.
 - **Chaplain and Matron** are optional at every level, and each contact field has its own visibility setting (public / members / admins). Linking either to an account sends them wellbeing alerts.
 
+## Units, navigation and scope
+
+- **Header line 1** has the unit filter after the site name: a round, icon-only button (sliders icon, no unit name or chevron). Search any parish, deanery, diocese or province, or drill down level by level (the chevron on a row opens the level below; the back arrow goes up). On phones it opens as a bottom sheet. A small dot on the button means a place other than the whole country, or “only this level”, is selected.
+- **Scope** lives in the filter's footer: "Include levels below" (default) or "Only this level". It is kept in the URL (`?scope=this`) and in the `mlg_scope` cookie, and applies to news, events, gallery and the unit home. There are no scope toggles on the pages any more.
+- **Header line 2** is one nav for everything (Home, Rosary, News, Events, Gallery, Prayers, About, Interests, plus Manage when you may manage the unit). Links keep the unit you are in; pages that are not unit pages (`/rosary`, `/interests`, `/account`) use the last unit you picked (`mlg_unit` cookie).
+- **Higher admins act below.** Every admin check walks up the unit path, so a diocese admin can edit a parish's settings, gallery, events, posts and rosary voices even when the parish has its own admins. Appointing admins still follows the one-level-below rule above.
+
+## Rosary per unit, languages and dialects
+
+- Each unit has its own rosary page (`/<unit path>/rosary`). It plays recordings made for that unit first, then those of the deanery, diocese and province above it, then the national (platform) voice, then the computer voice. Recordings never travel up or sideways.
+- Verified members record or upload audio at **Rosary → Record** for their parish or any unit they belong to (or a unit below it). The admin of that unit or of any unit above approves it at **Admin → Rosary**, and can remove unit voices there.
+- **Languages and dialects** (Admin → Rosary → Languages and dialects). A language is never added twice: the name, native name, ISO code and known aliases are compared without regard to case or accents ("Ibo" = Igbo = `ig`). If it already exists, you are asked whether you meant a dialect instead. A dialect shows as "Igbo (Umuahia)" with the tag `ig-umuahia`; its texts fall back to the language's, then English, and its recordings beat the language's.
+
+## Interests and pictures
+
+Interest cards and pages use a picture. The order is: a picture uploaded by an admin (Admin → Interests, or the interest's page) → a file in `public/interests/` → `public/interests/placeholder.webp`.
+
+To use your own pictures without uploading, drop files named after the interest's slug into `public/interests/`:
+
+| Interest | File |
+| --- | --- |
+| Faith | `public/interests/faith.webp` |
+| Tech | `public/interests/tech.webp` |
+| Wellbeing | `public/interests/wellbeing.webp` |
+| Leadership | `public/interests/leadership.webp` |
+| Fallback for any other interest | `public/interests/placeholder.webp` |
+
+The four starting pictures (Faith, Tech, Wellbeing, Leadership) are already in place as 1200×800 `.webp` files, plus an 800-pixel-wide `-800.webp` for smaller screens. `.jpg`, `.jpeg` and `.png` also work under the same name (e.g. `faith.jpg`) and take priority over a `.webp` with the same stem. Restart the app after adding files (the lookup is cached in production). `node scripts/interest-placeholders.mjs` only rewrites `placeholder.webp` unless you pass a slug, so it will not overwrite these photos by accident. Landscape 1200×800 (3:2) works best. New interests use `<slug>.webp`, and the slug is shown in the admin list.
+
+## Rich text
+
+Every long text box (page content, news posts, event details, interest descriptions, about pages) is a rich text editor with undo/redo, bold, italic, strike, headings, lists, quotes and links. Pasting Markdown turns it into formatting. Content is stored as sanitised HTML; older Markdown content still displays correctly and becomes HTML the next time it is saved. Comments and prayer requests stay plain text.
+
 ## Project layout
 
 ```
@@ -197,6 +233,22 @@ src/worker            BullMQ worker and jobs
 src/seed              units.json (provinces/dioceses), rosary texts, seed scripts
 tests                 vitest unit + integration tests
 ```
+
+## Upgrading an existing install (round 2, 28 November 2026)
+
+```bash
+npm install          # adds @tiptap/* (rich text editor)
+npm run db:migrate   # drizzle/0002_rosary_units_languages.sql
+# restart the web app and the worker
+```
+
+Migration `0002_rosary_units_languages`:
+
+- adds `rosary_languages` (seeded with English, Igbo, Yoruba and Hausa and their aliases) for admin-managed languages and dialects;
+- adds `rosary_audio.unit_id` (empty = national voice) and a lookup index;
+- adds the "Faith" interest (first in the list).
+
+No new environment variables.
 
 ## Upgrading an existing install (November 2026 release)
 

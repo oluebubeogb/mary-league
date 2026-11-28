@@ -11,6 +11,9 @@ import { PwaRegister } from "@/components/PwaRegister";
 import { NavProgress } from "@/components/NavProgress";
 import { db, schema } from "@/db";
 import { and, eq, isNull, count } from "drizzle-orm";
+import { headers } from "next/headers";
+import { NavProvider } from "@/components/nav/NavProvider";
+import { navInfoFor, getScope } from "@/lib/unit-context";
 
 const lora = Lora({ subsets: ["latin", "latin-ext"], variable: "--font-lora", display: "swap" });
 const nunito = Nunito_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-nunito", display: "swap" });
@@ -31,7 +34,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = { themeColor: "#2F62B0", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [s, viewer] = await Promise.all([getSettings(), getViewer()]);
+  const path = (await headers()).get("x-mlg-path") ?? "/";
+  const [s, viewer, nav, scope] = await Promise.all([getSettings(), getViewer(), navInfoFor(path), getScope()]);
   let unread = 0;
   if (viewer) {
     const [r] = await db.select({ n: count() }).from(schema.notifications).where(and(eq(schema.notifications.userId, viewer.id), isNull(schema.notifications.readAt)));
@@ -41,6 +45,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" className={`${lora.variable} ${nunito.variable}`}>
       <body className="min-h-screen bg-white pb-20 md:pb-0">
         <NavProgress />
+        <NavProvider initial={nav} initialScope={scope}>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:p-2">Skip to content</a>
         <Header siteName={s.shortName} viewer={viewer ? { name: viewer.user.displayName, username: viewer.user.username, avatar: viewer.user.avatarImage, admin: viewer.isSuperAdmin || viewer.adminPaths.length > 0, status: viewer.status } : null} unread={unread} />
         <main id="main">{children}</main>
@@ -63,6 +68,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         </footer>
         <BottomNav signedIn={!!viewer} />
+        </NavProvider>
         <PwaRegister />
       </body>
     </html>

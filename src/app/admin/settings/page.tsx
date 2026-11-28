@@ -5,7 +5,8 @@ import { ActionForm } from "@/components/ActionForm";
 import { ImageField } from "@/components/fields";
 import { saveSettingsAction, recordBackupAction } from "@/app/actions/admin";
 import { mediaUrl } from "@/lib/storage";
-import { LANGUAGES } from "@/lib/rosary";
+import { getLanguages } from "@/lib/rosary-server";
+import { displayName } from "@/lib/languages";
 import { aiConfigured } from "@/lib/ai";
 import { fmtDate } from "@/lib/format";
 import { Bot as LiBot, Calculator as LiCalculator, HeartPulse as LiHeartPulse, ShieldBan as LiShieldBan, Wallet as LiWallet } from "lucide-react";
@@ -15,6 +16,7 @@ export default async function SettingsPage() {
   const v = await requireAdminViewer("/admin/settings"); if (!v) return null;
   if (!v.isSuperAdmin) redirect("/admin");
   const s = await getSettings();
+  const langs = await getLanguages(true);
   const T = (k: keyof typeof s, label: string, long = false) => (
     <div className={long ? "sm:col-span-2" : ""}><label className="label icon-label" htmlFor={`s-${k}`}><span className="icon-chip" aria-hidden="true"><LiPenLine /></span>{label}</label>
       {long ? <textarea id={`s-${k}`} name={k} defaultValue={String(s[k] ?? "")} rows={2} className="input" /> : <input id={`s-${k}`} name={k} defaultValue={String(s[k] ?? "")} className="input" />}</div>
@@ -54,7 +56,7 @@ export default async function SettingsPage() {
           <div><label className="label icon-label" htmlFor="mt"><span className="icon-chip" aria-hidden="true"><LiBot /></span>Translation model</label><input id="mt" name="modelTranslate" defaultValue={s.models.translate} className="input font-mono text-sm" /></div>
           <div><label className="label icon-label" htmlFor="ma"><span className="icon-chip" aria-hidden="true"><LiBot /></span>Alt-text (vision) model</label><input id="ma" name="modelAltText" defaultValue={s.models.altText} className="input font-mono text-sm" /></div>
           <div className="sm:col-span-2"><p className="label">Text-to-speech model per language (owner/name or owner/name:version; must accept {"{ text }"} and return an audio URL)</p>
-            <div className="grid gap-2 sm:grid-cols-2">{LANGUAGES.map((l) => <div key={l.code}><label className="text-xs muted" htmlFor={`tts-${l.code}`}>{l.name}</label><input id={`tts-${l.code}`} name={`tts_${l.code}`} defaultValue={s.models.tts[l.code] ?? ""} className="input font-mono text-sm" placeholder="e.g. your-org/mms-tts-hau:version" /></div>)}</div></div>
+            <div className="grid gap-2 sm:grid-cols-2">{langs.map((l) => <div key={l.code}><label className="text-xs muted" htmlFor={`tts-${l.code}`}>{displayName(l, langs)}</label><input id={`tts-${l.code}`} name={`tts_${l.code}`} defaultValue={s.models.tts[l.code] ?? ""} className="input font-mono text-sm" placeholder="e.g. your-org/mms-tts-hau:version" /></div>)}</div></div>
         </ActionForm>
       </section>
       <section className="card p-5">

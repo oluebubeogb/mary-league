@@ -1,10 +1,12 @@
-import { LANGUAGES, type Lang } from "@/lib/rosary";
-import { buildBundle } from "@/lib/rosary-server";
+import { buildBundle, isKnownLanguage } from "@/lib/rosary-server";
+import { getUnit } from "@/lib/units";
 
-/** Everything the player needs for one language: latest texts + approved audio. Cached by the service worker. */
+/** Everything the player needs for one language (and unit): latest texts + approved audio. Cached by the service worker. */
 export async function GET(req: Request) {
-  const lang = (new URL(req.url).searchParams.get("lang") ?? "en") as Lang;
-  if (!LANGUAGES.some((l) => l.code === lang)) return Response.json({ error: "Unknown language" }, { status: 400 });
-  return Response.json(await buildBundle(lang), { headers: { "Cache-Control": "public, max-age=300, stale-while-revalidate=86400" } });
+  const sp = new URL(req.url).searchParams;
+  const lang = sp.get("lang") ?? "en";
+  if (!(await isKnownLanguage(lang))) return Response.json({ error: "Unknown language" }, { status: 400 });
+  const unitId = sp.get("unit") ?? "";
+  const unit = /^[0-9a-f-]{36}$/.test(unitId) ? await getUnit(unitId) : null;
+  return Response.json(await buildBundle(lang, unit), { headers: { "Cache-Control": "public, max-age=300, stale-while-revalidate=86400" } });
 }
-

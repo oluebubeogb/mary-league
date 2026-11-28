@@ -15,6 +15,13 @@
       "when": 1795855115891,
       "tag": "0001_identity_avatars",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795868631320,
+      "tag": "0002_rosary_units_languages",
+      "breakpoints": true
     }
   ]
 }

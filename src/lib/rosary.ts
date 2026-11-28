@@ -1,11 +1,13 @@
 /** Rosary structure, shared by server, client player and tests. Pure. */
+/** The four built-in languages (seeded into rosary_languages; admins can add more and dialects). */
 export const LANGUAGES = [
   { code: "en", name: "English", native: "English" },
   { code: "ig", name: "Igbo", native: "Asụsụ Igbo" },
   { code: "yo", name: "Yoruba", native: "Èdè Yorùbá" },
   { code: "ha", name: "Hausa", native: "Harshen Hausa" },
 ] as const;
-export type Lang = (typeof LANGUAGES)[number]["code"];
+/** A language or dialect tag, e.g. "en", "ig", "ig-umuahia". */
+export type Lang = string;
 
 export const PRAYERS = [
   "sign_of_cross", "apostles_creed", "our_father", "hail_mary", "glory_be", "fatima", "hail_holy_queen", "closing_prayer",
@@ -55,5 +57,40 @@ export function buildSequence(set: MysterySet): Step[] {
 }
 
 export interface BundleText { key: string; title: string; text: string; meditation?: string | null; isDraft: boolean; version: number; source?: string | null }
-export interface BundleAudio { key: string; m4a: string; ogg: string; source: "human" | "tts"; credit?: string | null }
-export interface RosaryBundle { language: Lang; version: string; texts: Record<string, BundleText>; audio: Record<string, BundleAudio> }
+export interface BundleAudio { key: string; m4a: string; ogg: string; source: "human" | "tts"; credit?: string | null; unitName?: string | null; language?: string }
+export interface RosaryBundle {
+  language: Lang; version: string; texts: Record<string, BundleText>; audio: Record<string, BundleAudio>;
+  /** The unit whose recordings are preferred (null = platform default). */
+  unit?: { id: string; name: string } | null;
+}
+export interface MenuLanguage { code: string; label: string; native: string | null; parentCode: string | null }
+
+/** Where a step sits on the horizontal rosary strip. */
+export type BeadKind = "cross" | "our_father" | "hail_mary" | "medal" | "glory";
+export interface Bead { kind: BeadKind; decade: number; n: number; steps: number[] }
+
+/**
+ * The rosary as a straight strip: cross, Our Father, three Hail Marys, Glory,
+ * medal, then five decades (Our Father bead, ten Hail Marys, Glory), and the medal again for the closing prayers.
+ * Every step maps to exactly one bead so the strip can show prayed / current / upcoming.
+ */
+export function buildBeads(steps: Step[]): Bead[] {
+  const beads: Bead[] = [];
+  const add = (kind: BeadKind, decade: number, n: number) => { beads.push({ kind, decade, n, steps: [] }); return beads.length - 1; };
+  const cross = add("cross", 0, 0);
+  const of0 = add("our_father", 0, 0);
+  const hm0 = [1, 2, 3].map((n) => add("hail_mary", 0, n));
+  const gl0 = add("glory", 0, 0);
+  add("medal", 0, 0); // the medal joins the strand to the loop
+  const dec: { of: number; hm: number[]; gl: number }[] = [];
+  for (let d = 1; d <= 5; d++) dec.push({ of: add("our_father", d, 0), hm: Array.from({ length: 10 }, (_, k) => add("hail_mary", d, k + 1)), gl: add("glory", d, 0) });
+  const end = add("medal", 6, 0);
+  steps.forEach((s, i) => {
+    let b: number;
+    if (s.decade === 0) b = s.key === "our_father" ? of0 : s.key === "hail_mary" ? hm0[(s.bead ?? 1) - 1] : s.key === "glory_be" ? gl0 : cross;
+    else if (s.decade === 6) b = end;
+    else { const d = dec[s.decade - 1]; b = s.kind === "mystery" || s.key === "our_father" ? d.of : s.key === "hail_mary" ? d.hm[(s.bead ?? 1) - 1] : d.gl; }
+    beads[b].steps.push(i);
+  });
+  return beads;
+}

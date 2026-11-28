@@ -17,6 +17,10 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1178.0",
     "@node-rs/argon2": "^2.2.2",
+    "@tiptap/extension-placeholder": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
+    "@tiptap/react": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
     "bullmq": "^6.7.10",
     "drizzle-orm": "^0.45.4",
     "ioredis": "^6.1.0",

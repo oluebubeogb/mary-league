@@ -6,7 +6,9 @@ import { resolvePath } from "@/lib/units";
 import { getViewer } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { canManageUnit } from "@/lib/permissions";
-import { UnitHero, SectionTabs } from "@/components/unit/Shell";
+import { UnitHero } from "@/components/unit/Shell";
+import { RosaryView } from "@/components/rosary/RosaryView";
+import { includeBelow } from "@/lib/unit-context";
 import { UnitHome, PageView } from "@/components/unit/Home";
 import { NewsList, NewsDetail, PostForm } from "@/components/unit/News";
 import { EventsView, EventDetail, EventForm } from "@/components/unit/Events";
@@ -17,7 +19,7 @@ import type { Ctx } from "@/components/unit/ctx";
 
 type Props = { params: Promise<{ path?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-const SECTION_LABEL: Record<string, string> = { about: "About", history: "History", patron: "Patron saint", news: "News", events: "Events", gallery: "Gallery", prayers: "Prayers", manage: "Manage", privacy: "Privacy" };
+const SECTION_LABEL: Record<string, string> = { about: "About", history: "History", patron: "Patron saint", news: "News", events: "Events", gallery: "Gallery", prayers: "Prayers", rosary: "Rosary", manage: "Manage", privacy: "Privacy" };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { path = [] } = await params;
@@ -34,9 +36,9 @@ export default async function UnitPage({ params, searchParams }: Props) {
   const r = await resolvePath(path);
   if (!r) notFound();
   if (r.redirectTo) permanentRedirect(r.redirectTo);
-  const [viewer, settings] = await Promise.all([getViewer(), getSettings()]);
+  const [viewer, settings, below] = await Promise.all([getViewer(), getSettings(), includeBelow(sp)]);
   const canManage = canManageUnit(viewer, r.unit);
-  const ctx: Ctx = { unit: r.unit, chain: r.chain, url: r.url, viewer, canManage, settings, rest: r.rest, sp };
+  const ctx: Ctx = { unit: r.unit, chain: r.chain, url: r.url, viewer, canManage, settings, rest: r.rest, sp, below };
   const section = r.section ?? "";
   if (section === "manage" && !canManage) redirect(viewer ? r.url : `/login?next=${encodeURIComponent(r.url + "/manage")}`);
 
@@ -55,6 +57,8 @@ export default async function UnitPage({ params, searchParams }: Props) {
       break;
     case "gallery": body = a ? <AlbumView ctx={ctx} id={a} /> : <GalleryList ctx={ctx} />; break;
     case "prayers": body = <PrayersView ctx={ctx} />; break;
+    // The rosary page is just the header, its controls and the prayers: no hero.
+    case "rosary": if (a) notFound(); return <RosaryView unit={r.unit} />;
     case "manage": body = <ManageView ctx={ctx} />; break;
     default: notFound();
   }
@@ -70,9 +74,10 @@ export default async function UnitPage({ params, searchParams }: Props) {
         {isHome && national ? (<>
           <Link href="/rosary" className="btn-primary shadow-lg"><Flower2 className="h-4 w-4" aria-hidden="true" />Pray the rosary</Link>
           {!viewer && <Link href="/signup" className="btn bg-white text-marian shadow-lg hover:bg-mist"><Heart className="h-4 w-4" aria-hidden="true" />Join the Mary League</Link>}
-        </>) : null}
+        </>) : isHome ? (
+          <Link href={`${r.url}/rosary`} className="btn bg-white text-marian shadow-lg hover:bg-mist"><Flower2 className="h-4 w-4" aria-hidden="true" />Pray the rosary with us</Link>
+        ) : null}
       </UnitHero>
-      <SectionTabs base={r.url} active={section} canManage={canManage} />
       {body}
     </>
   );

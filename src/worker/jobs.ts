@@ -6,7 +6,8 @@ import path from "path";
 import { db, schema } from "@/db";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { getObject, putObject, deleteObject } from "@/lib/storage";
-import { runModel, outputText, outputUrl, MODERATION_PROMPT, parseModeration, aiAvailable, LANG_NAMES } from "@/lib/ai";
+import { runModel, outputText, outputUrl, MODERATION_PROMPT, parseModeration, aiAvailable } from "@/lib/ai";
+import { languageLabel } from "@/lib/rosary-server";
 import { getSettings } from "@/lib/settings";
 import { notifyUnit, notifyAdminsOf } from "@/lib/notify";
 import { resolveApprover, type ChainNode } from "@/lib/approval";
@@ -75,16 +76,26 @@ export async function processAudio(audioId: string, origKey: string) {
   try {
     const inp = path.join(dir, "in");
     await fs.writeFile(inp, obj.body);
-    const filter = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.2,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.3,areverse,loudnorm=I=-16:TP=-1.5:LRA=11";
-    await run("ffmpeg", ["-y", "-i", inp, "-af", filter, "-ac", "1", "-ar", "44100", "-c:a", "aac", "-b:a", "64k", path.join(dir, "out.m4a")]);
-    await run("ffmpeg", ["-y", "-i", inp, "-af", filter, "-ac", "1", "-c:a", "libopus", "-b:a", "48k", path.join(dir, "out.ogg")]);
+    // Two steps: ffmpeg 7.1 aborts when silenceremove+areverse+loudnorm and resampling share one graph.
+    const trim = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.2,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.3,areverse";
+    const norm = "loudnorm=I=-16:TP=-1.5:LRA=11";
+    const wav = path.join(dir, "trim.wav");
+    await run("ffmpeg", ["-y", "-nostdin", "-i", inp, "-af", trim, "-ac", "1", "-c:a", "pcm_s16le", wav]);
+    await run("ffmpeg", ["-y", "-nostdin", "-i", wav, "-af", norm, "-ac", "1", "-ar", "44100", "-c:a", "aac", "-b:a", "64k", path.join(dir, "out.m4a")]);
+    await run("ffmpeg", ["-y", "-nostdin", "-i", wav, "-af", norm, "-ac", "1", "-c:a", "libopus", "-b:a", "48k", path.join(dir, "out.ogg")]);
     const dur = await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path.join(dir, "out.m4a")]);
     await putObject(`${a.key}.m4a`, await fs.readFile(path.join(dir, "out.m4a")), "audio/mp4");
     await putObject(`${a.key}.ogg`, await fs.readFile(path.join(dir, "out.ogg")), "audio/ogg");
     await db.update(schema.rosaryAudio).set({ status: "pending", durationSec: String(Number(dur.trim()) || 0) }).where(eq(schema.rosaryAudio.id, audioId));
     await deleteObject(origKey);
+    // Tell the nearest admins: the recording's own unit, else the first unit above it that has admins.
     const [root] = await db.select().from(schema.units).where(eq(schema.units.level, "national"));
-    if (root) await notifyAdminsOf([root.id], { kind: "audio", title: `New ${LANG_NAMES[a.language] ?? a.language} rosary recording to review`, link: "/admin/rosary" });
+    const [own] = a.unitId ? await db.select().from(schema.units).where(eq(schema.units.id, a.unitId)) : [];
+    const ids = (own ? own.path : root?.path ?? "").split("/").filter(Boolean).reverse();
+    const admins = ids.length ? await db.select({ unitId: schema.unitAdmins.unitId }).from(schema.unitAdmins).where(inArray(schema.unitAdmins.unitId, ids)) : [];
+    const target = ids.find((id) => admins.some((x) => x.unitId === id)) ?? root?.id;
+    const label = await languageLabel(a.language);
+    if (target) await notifyAdminsOf([target], { kind: "audio", title: `New ${label} rosary recording${own ? ` for ${own.name}` : ""} to review`, link: "/admin/rosary" });
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }
@@ -147,7 +158,7 @@ async function currentText(language: string, prayerKey: string) {
 export async function tts(language: string, prayerKey: string, requestedBy: string | null) {
   const s = await getSettings();
   const model = s.models.tts?.[language];
-  if (!model) return { ok: false, error: `No TTS model set for ${LANG_NAMES[language]}. Add one in Settings → AI.` };
+  if (!model) return { ok: false, error: `No TTS model set for ${await languageLabel(language)}. Add one in Settings → AI.` };
   const t = await currentText(language, prayerKey);
   if (!t) return { ok: false, error: "No text" };
   const r = await runModel("tts", model, { text: t.text }, { inputRef: `rosary:${language}:${prayerKey}`, requestedBy });
@@ -168,7 +179,7 @@ export async function translate(language: string, prayerKey: string, requestedBy
   const s = await getSettings();
   const en = await currentText("en", prayerKey);
   if (!en || language === "en") return { ok: false, error: "No English text" };
-  const prompt = `Translate this Catholic prayer from English into ${LANG_NAMES[language]} as used by Catholics in Nigeria. Use correct diacritics. Reply with only the translation.\n\nTitle: ${en.title}\n\n${en.text}`;
+  const prompt = `Translate this Catholic prayer from English into ${await languageLabel(language)} as used by Catholics in Nigeria. Use correct diacritics. Reply with only the translation.\n\nTitle: ${en.title}\n\n${en.text}`;
   const r = await runModel("translate", s.models.translate, { prompt, max_tokens: 800, temperature: 0.2 }, { inputRef: `rosary:${language}:${prayerKey}`, requestedBy });
   if (!r.ok) return r;
   const text = outputText(r.output).trim();

@@ -16,7 +16,7 @@ async function login(u, p) {
 const m = await login("ada.mlg", "demo-password-123");
 const r = await m.page.request.post(`${BASE}/api/rosary/audio`, { multipart: { language: "ig", prayerKey: "hail_mary", consent: "1", file: { name: "hm.webm", mimeType: "audio/webm", buffer: fs.readFileSync(file) } } });
 console.log("upload", r.status(), await r.text());
-const a = await login("oluebube", process.env.E2E_SUPER_PASSWORD ?? "change-me-now-123");
+const a = await login(process.env.E2E_SUPER_USER ?? "oluebube", process.env.E2E_SUPER_PASSWORD ?? "change-me-now-123");
 let ok = false;
 for (let i = 0; i < 20 && !ok; i++) {
   await a.page.goto(`${BASE}/admin/rosary?lang=ig`);

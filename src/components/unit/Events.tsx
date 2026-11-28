@@ -18,8 +18,7 @@ import { CalendarCheck as LiCalendarCheck, CalendarClock as LiCalendarClock, Hea
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 export async function EventsView({ ctx }: { ctx: Ctx }) {
-  const { unit, url, canManage, sp } = ctx;
-  const below = spGet(sp, "below") === "1";
+  const { unit, url, canManage, sp, below } = ctx;
   const view = spGet(sp, "view") === "list" ? "list" : "month";
   const now = lagosParts(new Date());
   const [y, m] = (spGet(sp, "m") ?? `${now.y}-${now.m + 1}`).split("-").map(Number);
@@ -29,7 +28,7 @@ export async function EventsView({ ctx }: { ctx: Ctx }) {
   const to = view === "list" ? new Date(Date.now() + 365 * 86_400_000) : new Date(Date.UTC(year, month + 1, 1, -1));
   const rows = await eventsForUnit(unit, { from, to, includeBelow: below });
   const base = sectionUrl(url, "events");
-  const q = (o: Record<string, string | undefined>) => { const p = new URLSearchParams(); const all = { below: below ? "1" : undefined, view, m: `${year}-${month + 1}`, ...o }; for (const [k, v] of Object.entries(all)) if (v) p.set(k, v); return `${base}?${p}`; };
+  const q = (o: Record<string, string | undefined>) => { const p = new URLSearchParams(); const all = { scope: spGet(sp, "scope"), view, m: `${year}-${month + 1}`, ...o }; for (const [k, v] of Object.entries(all)) if (v) p.set(k, v); return `${base}?${p}`; };
   const prev = month === 0 ? `${year - 1}-12` : `${year}-${month}`;
   const next = month === 11 ? `${year + 1}-1` : `${year}-${month + 2}`;
 
@@ -50,7 +49,6 @@ export async function EventsView({ ctx }: { ctx: Ctx }) {
         <h1 className="section-title">Events</h1>
         <div className="flex flex-wrap gap-2">
           <Link href={q({ view: view === "list" ? "month" : "list" })} className="btn-soft btn-sm">{view === "list" ? "Month view" : "List view"}</Link>
-          <Link href={q({ below: below ? undefined : "1" })} className="btn-soft btn-sm">{below ? "Only this level" : "Include levels below"}</Link>
           <a href={`/api/feed/${unit.id}/calendar.ics`} className="btn-ghost btn-sm">Subscribe (iCal)</a>
           {canManage && <Link href={`${base}/new`} className="btn-primary btn-sm">+ New event</Link>}
         </div>

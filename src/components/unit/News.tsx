@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { db, schema } from "@/db";
 import { and, eq } from "drizzle-orm";
 import type { Ctx } from "./ctx";
-import { spGet } from "./ctx";
 import { newsForUnit, sectionUrl, urlsForUnits, interestsList } from "@/lib/content";
 import { renderMarkdown, excerpt } from "@/lib/markdown";
 import { mediaUrl } from "@/lib/storage";
@@ -18,8 +17,7 @@ import type { Post } from "@/db/schema";
 import { Heading as LiHeading, LayoutList as LiLayoutList, Sparkles as LiSparkles } from "lucide-react";
 
 export async function NewsList({ ctx }: { ctx: Ctx }) {
-  const { unit, url, canManage, sp } = ctx;
-  const below = spGet(sp, "below") === "1";
+  const { unit, url, canManage, below } = ctx;
   const rows = await newsForUnit(unit, { includeBelow: below, limit: 60, drafts: canManage });
   const urls = await urlsForUnits(rows.map((r) => r.unit));
   return (
@@ -27,7 +25,6 @@ export async function NewsList({ ctx }: { ctx: Ctx }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="section-title">News and announcements</h1>
         <div className="flex gap-2">
-          <Link href={below ? sectionUrl(url, "news") : `${sectionUrl(url, "news")}?below=1`} className="btn-soft btn-sm">{below ? "Only this level" : "Include levels below"}</Link>
           <a href={`/api/feed/${unit.id}/rss`} className="btn-ghost btn-sm">RSS</a>
           {canManage && <Link href={`${sectionUrl(url, "news")}/new`} className="btn-primary btn-sm">+ New post</Link>}
         </div>
