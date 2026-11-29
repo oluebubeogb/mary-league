@@ -4,9 +4,12 @@ import type { LectionaryReading } from "@/db/schema";
 import { liturgicalDay, calendarId, type LiturgicalDay, type CalendarId } from "./calendar";
 import { parseReference, type ParsedRef } from "@/lib/bible/reference";
 import { defaultTranslation, passage, type Verse } from "@/lib/bible/server";
+import { responseFor } from "./responses";
+import { asRefrain } from "./prose";
 
+export type PsalmResponse = { text: string; citation: string; derived: boolean };
 export type ResolvedText = { citation: string; ref: ParsedRef | null; label: string; parts: { verses: Verse[] }[]; partial: string[]; licensedHtml?: string | null };
-export type ResolvedReading = LectionaryReading & { main: ResolvedText; alts: ResolvedText[]; notes: string[] };
+export type ResolvedReading = LectionaryReading & { main: ResolvedText; alts: ResolvedText[]; notes: string[]; response?: PsalmResponse };
 export type DayReadings = {
   day: LiturgicalDay;
   readings: ResolvedReading[];
@@ -16,6 +19,8 @@ export type DayReadings = {
   translation: { code: string; name: string; shortName: string; license: string } | null;
   notes: string[];
   compareUrl: string;
+  /** Lent and the Triduum before the Easter Vigil: acclamation without Alleluia. */
+  noAlleluia: boolean;
 };
 
 /** The USCCB page for the same date (optional "compare" link; we do not copy its text). */
@@ -56,6 +61,7 @@ export async function readingsFor(dateIso: string, cal: CalendarId = calendarId(
   const base: DayReadings = {
     day, readings: [], origin: "none", sourceName: src?.name ?? null, attribution: src?.attribution ?? null,
     translation: tr ? { code: tr.code, name: tr.name, shortName: tr.shortName, license: tr.license } : null, notes: [], compareUrl: usccbUrl(dateIso),
+    noAlleluia: day.season === "lent" || (day.season === "paschal-triduum" && day.key !== "EASTER-VIGIL"),
   };
   if (!src || !tr) return base;
   const found = await findDayRow(src.code, day);
@@ -81,7 +87,34 @@ export async function readingsFor(dateIso: string, cal: CalendarId = calendarId(
     const main = await resolve(r.citation, r.slot, 0);
     const alts: ResolvedText[] = [];
     for (const [i, a] of (r.alternatives ?? []).entries()) alts.push(await resolve(a, r.slot, i + 1));
-    readings.push({ ...r, main, alts, notes: [] });
+    let response: PsalmResponse | undefined;
+    if (r.slot === "psalm") {
+      const pick = responseFor(r.citation);
+      if (pick) {
+        const pref = parseReference(pick.citation);
+        const verses = pref ? (await passage(tr.code, pref.segments)).flatMap((p) => p.verses) : [];
+        const text = verses[0] ? asRefrain(verses[0].text) : "";
+        if (text) {
+          response = { text, citation: pick.citation, derived: pick.derived };
+          if (pick.derived) notes.add("A psalm response was taken from a verse of this psalm in the Douay-Rheims; the official lectionary refrain may be worded differently.");
+        }
+      }
+    }
+    readings.push({ ...r, main, alts, notes: [], response });
+  }
+  if (!readings.some((r) => r.slot === "alleluia")) {
+    const g = readings.find((r) => r.slot === "gospel");
+    const v = g?.main.parts[0]?.verses[0];
+    if (g && v) {
+      const citation = `${g.main.ref?.book.short ?? g.citation.split(" ")[0]} ${v.chapter}:${v.verse}`;
+      const pref = parseReference(citation);
+      readings.splice(Math.max(0, readings.findIndex((r) => r.slot === "gospel")), 0, {
+        slot: "alleluia", label: "Gospel Acclamation", citation,
+        main: { citation, ref: pref, label: pref?.label ?? citation, parts: [{ verses: [v] }], partial: [] },
+        alts: [], notes: [],
+      });
+      notes.add("A Gospel acclamation verse was taken from this day's Gospel in the Douay-Rheims; the official verse may differ.");
+    }
   }
   return { ...base, readings, origin: found.origin, notes: [...notes] };
 }

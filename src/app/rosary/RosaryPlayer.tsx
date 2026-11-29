@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { MYSTERY_SETS, MYSTERY_SET_LABEL, buildBeads, buildSequence, mysteriesForDay, type MenuLanguage, type MysterySet, type RosaryBundle } from "@/lib/rosary";
 import { BeadStrip } from "@/components/rosary/BeadStrip";
-import { ChevronDown, ChevronLeft, ChevronRight, Globe, MapPin, Mic, Pause, Play, RotateCcw, Sparkles, WifiOff, Check } from "lucide-react";
+import { ChevronLeft, ChevronRight, Globe, MapPin, Mic, Pause, Play, RotateCcw, Sparkles, WifiOff, Check } from "lucide-react";
+import { Select } from "@/components/ui/Select";
 
 const STORE = "mlg-rosary";
 type Saved = { lang: string; set: MysterySet; i: number; day: string; auto: boolean; size: number; chosenLang?: boolean; chosenSet?: boolean };
@@ -11,18 +12,6 @@ type Saved = { lang: string; set: MysterySet; i: number; day: string; auto: bool
 function todayKey() { return new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" }); }
 function todayDow() { return new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Lagos" })).getDay(); }
 const bundleUrl = (lang: string, unitId?: string | null) => `/api/rosary/bundle?lang=${encodeURIComponent(lang)}${unitId ? `&unit=${unitId}` : ""}`;
-
-/** A text control (icon + label + chevron) with a hidden native <select> on top. */
-function PickChip({ icon, value, label, attention, children, onChange, id }: { icon: React.ReactNode; value: string; label: string; attention: boolean; children: React.ReactNode; onChange: (v: string) => void; id: string }) {
-  return (
-    <span className={`pick-chip ${attention ? "pick-chip-attn" : ""}`}>
-      <span className="pick-chip-icon" aria-hidden="true">{icon}</span>
-      <span className="pick-chip-text">{label}</span>
-      <ChevronDown className="pick-chip-caret" aria-hidden="true" />
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="pick-chip-select">{children}</select>
-    </span>
-  );
-}
 
 export function RosaryPlayer({ initial, languages, unit, recordHref }: {
   initial: RosaryBundle; languages: MenuLanguage[]; unit: { id: string; name: string; level: string } | null; recordHref: string | null;
@@ -153,12 +142,18 @@ export function RosaryPlayer({ initial, languages, unit, recordHref }: {
     <div className="rosary">
       {/* Line 3: language, mysteries and text size in one quiet row */}
       <div className="rosary-controls flex flex-wrap items-center gap-1.5 sm:gap-2" aria-label="Rosary options">
-        <PickChip id="r-lang" icon={<Globe />} value={lang} label={langLabel} attention={!chosenLang} onChange={(v) => { setLang(v); setChosenLang(true); }}>
-          {languages.map((l) => <option key={l.code} value={l.code}>{l.parentCode ? `\u2003${l.label}` : l.label}{l.native && l.native !== l.label && !l.parentCode ? ` · ${l.native}` : ""}</option>)}
-        </PickChip>
-        <PickChip id="r-set" icon={<Sparkles />} value={set} label={MYSTERY_SET_LABEL[set]} attention={!chosenSet} onChange={(v) => { setSet(v as MysterySet); setI(0); setChosenSet(true); }}>
-          {MYSTERY_SETS.map((s) => <option key={s} value={s}>{MYSTERY_SET_LABEL[s]}{s === today ? " (today)" : ""}</option>)}
-        </PickChip>
+        <Select
+          id="r-lang" appearance="chip" icon={<Globe />} value={lang} ariaLabel="Language"
+          attention={!chosenLang}
+          options={languages.map((l) => ({ value: l.code, label: l.parentCode ? l.label : (l.native && l.native !== l.label ? `${l.label} · ${l.native}` : l.label), indent: !!l.parentCode }))}
+          onChange={(v) => { setLang(v); setChosenLang(true); }}
+        />
+        <Select
+          id="r-set" appearance="chip" icon={<Sparkles />} value={set} ariaLabel="Mysteries"
+          attention={!chosenSet}
+          options={MYSTERY_SETS.map((s) => ({ value: s, label: `${MYSTERY_SET_LABEL[s]}${s === today ? " (today)" : ""}` }))}
+          onChange={(v) => { setSet(v as MysterySet); setI(0); setChosenSet(true); }}
+        />
         <span className="ml-auto inline-flex items-center" role="group" aria-label="Text size">
           <button type="button" className="size-btn" onClick={() => setSize((s) => Math.max(16, s - 2))} aria-label="Smaller text">A<span className="text-[.7em]">−</span></button>
           <button type="button" className="size-btn text-lg" onClick={() => setSize((s) => Math.min(34, s + 2))} aria-label="Larger text">A<span className="text-[.7em]">+</span></button>

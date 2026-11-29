@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Heart } from "lucide-react";
-import { Crucifix } from "@/components/icons/Crucifix";
+import { Cross } from "@/components/icons/Cross";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { resolvePath } from "@/lib/units";
@@ -28,7 +28,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!r) return { title: "Not found" };
   const s = await getSettings();
   const name = r.unit.level === "national" ? s.siteName : r.unit.name;
-  return { title: r.section ? `${SECTION_LABEL[r.section] ?? r.section} · ${name}` : r.unit.level === "national" ? { absolute: s.siteName } : name, description: r.unit.tagline ?? s.tagline };
+  return {
+    title: r.section ? `${SECTION_LABEL[r.section] ?? r.section} · ${name}` : r.unit.level === "national" ? { absolute: s.siteName } : name,
+    description: r.unit.tagline ?? s.tagline,
+    alternates: { types: { "application/rss+xml": `/api/feed/${r.unit.id}/rss` } },
+  };
 }
 
 export default async function UnitPage({ params, searchParams }: Props) {
@@ -73,10 +77,10 @@ export default async function UnitPage({ params, searchParams }: Props) {
         subtitle={isHome ? (national ? settings.heroSubtitle : r.unit.tagline) : null}
         compact={!isHome} extraCrumbs={section ? [{ label: SECTION_LABEL[section] ?? section }] : undefined}>
         {isHome && national ? (<>
-          <Link href="/rosary" className="btn-primary shadow-lg"><Crucifix className="h-4 w-4" aria-hidden="true" />Pray the rosary</Link>
+          <Link href="/rosary" className="btn-primary shadow-lg"><Cross className="h-4 w-4" aria-hidden="true" />Pray the rosary</Link>
           {!viewer && <Link href="/signup" className="btn bg-white text-marian shadow-lg hover:bg-mist"><Heart className="h-4 w-4" aria-hidden="true" />Join the Mary League</Link>}
         </>) : isHome ? (
-          <Link href={`${r.url}/rosary`} className="btn bg-white text-marian shadow-lg hover:bg-mist"><Crucifix className="h-4 w-4" aria-hidden="true" />Pray the rosary with us</Link>
+          <Link href={`${r.url}/rosary`} className="btn bg-white text-marian shadow-lg hover:bg-mist"><Cross className="h-4 w-4" aria-hidden="true" />Pray the rosary with us</Link>
         ) : null}
       </UnitHero>
       {body}

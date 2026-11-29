@@ -11,7 +11,7 @@ The same information is shown to visitors at `/credits`. Photo credits for the d
 ## Mass readings (lectionary citations)
 - **[ambo](https://ambo.today) liturgical calendars** (`data/lectionary/source/united-states-2026.json`, `-2027.json`), **MIT licence** (`AMBO-LICENSE`). They carry the lectionary *citations* published by the USCCB for each day; no reading text. See `PROVENANCE.md`.
 - **[Liturgical Calendar API](https://github.com/Liturgical-Calendar/LiturgicalCalendarAPI)** lectionary files (`data/lectionary/source/litcal/`), **Apache License 2.0** (`litcal/LICENSE`). Used to fill citations by celebration for other years.
-- The text shown for each reading is the Douay-Rheims above, **not** the lectionary translation used at Mass in Nigeria. Psalm responses and Gospel acclamations are not included.
+- The text shown for each reading is the Douay-Rheims above, **not** the lectionary translation used at Mass in Nigeria. Psalm responses and Gospel acclamations use the Douay-Rheims of the customary verses (or, when that verse is not known, a verse of the same psalm or gospel); they are not the official lectionary wording.
 
 ## USCCB
 - Only a small optional **"Compare with USCCB"** link to `bible.usccb.org/bible/readings/MMDDYY.cfm`. No USCCB text (NABRE) is copied, stored or displayed.

@@ -155,16 +155,26 @@ try {
     const readings = p.locator("[data-testid=reading]");
     check("readings: first reading, psalm, second reading and gospel", (await readings.count()) === 4);
     check("readings: exact range for the first reading", (await readings.nth(0).locator(".reading-cite").innerText()) === "Isaiah 63:16–17, 19; 64:2–7");
-    check("readings: full Douay-Rheims text inline", (await readings.nth(0).innerText()).includes(isa6316.text.slice(0, 30)) && (await readings.nth(3).locator(".verse").count()) >= 5);
+    const first = await readings.nth(0).innerText();
+    check("readings: missalette incipit, flowing prose, no verse numbers, and conclusion",
+      first.includes("A reading from the Book of the Prophet Isaiah") && first.includes(isa6316.text.slice(0, 30)) && first.includes("The word of the Lord.") && first.includes("Thanks be to God.") && (await readings.nth(0).locator(".verse-num, .verse").count()) === 0);
+    check("readings: psalm response repeated around stanzas", (await p.getByTestId("psalm-r").count()) >= 4 && (await p.getByTestId("psalm").locator(".psalm-line").count()) >= 4);
+    check("readings: Gospel acclamation with Alleluia", (await p.getByTestId("acclamation").innerText()).includes("Alleluia, alleluia.") && (await p.getByTestId("acclamation").innerText()).includes("The Gospel of the Lord.") === false);
+    check("readings: gospel dialogue and conclusion", (await readings.nth(3).innerText()).includes("A reading from the holy Gospel according to Mark") && (await readings.nth(3).innerText()).includes("The Gospel of the Lord.") && (await readings.nth(3).innerText()).includes("Praise to you, Lord Jesus Christ."));
     check("readings: cycles shown", (await p.getByText(/Sunday cycle B · Weekday cycle I/).count()) === 1);
     const us = p.getByTestId("usccb-link");
     check("readings: small USCCB compare link", (await us.getAttribute("href")) === "https://bible.usccb.org/bible/readings/112926.cfm" && (await us.getAttribute("target")) === "_blank");
     await p.getByTestId("next-day").click(); await p.waitForURL(/2026-11-30$/);
     check("readings: next day (St Andrew)", (await p.locator("[data-testid=day-title]").innerText()).includes("Andrew"));
-    await p.fill("#rdate", "2026-04-04"); await p.getByRole("button", { name: "Go" }).click(); await p.waitForURL(/2026-04-04$/);
+    await p.getByTestId("readings-date").click();
+    await p.getByTestId("calendar-pop").waitFor();
+    await p.getByTestId("cal-day-2026-11-28").click(); await p.waitForURL(/2026-11-28$/);
+    check("readings: calendar pick navigates", (await p.locator("[data-testid=day-title]").innerText()).length > 0);
+    await p.goto(`${BASE}/readings/2026-04-04`);
     check("readings: Easter Vigil readings (7 + epistle + gospel)", (await readings.count()) >= 15);
     await p.goto(`${BASE}/readings/2026-02-26`);
     check("readings: Esther C:12 shown from the Douay's Greek additions, with a note", (await p.getByText("Lectionary: Esther C:12, 14-16, 23-25").count()) === 1 && (await p.getByText(/Greek additions are printed/).count()) === 1);
+    check("readings: Lenten acclamation without Alleluia", (await p.getByTestId("acclamation").innerText()).includes("King of endless glory") && !(await p.getByTestId("acclamation").innerText()).includes("Alleluia"));
     await p.goto(`${BASE}/readings/2027-06-05`);
     check("readings: Tobit approximation note", (await p.getByText(/Tobit: the Douay-Rheims follows the longer Latin/).count()) === 1);
     await p.goto(`${BASE}/readings/2027-01-20`);

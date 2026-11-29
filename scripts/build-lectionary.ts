@@ -23,7 +23,7 @@ import type { LectionaryReading } from "../src/db/schema";
 const SRC = path.join(process.cwd(), "data/lectionary/source");
 const OUT = path.join(process.cwd(), "data/lectionary/olm.json");
 
-type Row = { title: string; readings: LectionaryReading[] };
+type Row = { title: string; readings: LectionaryReading[]; acclamation?: string };
 const dates: Record<string, Row & { celebration: string }> = {};
 const keys: Record<string, Row & { from: string; sundayCycle?: string }> = {};
 const problems: string[] = [];
@@ -147,9 +147,11 @@ for (const [f, cyc] of files) {
     const kind = cycleKind.get(key); if (!kind) continue;
     const cycle = kind === "none" ? "" : cyc;
     if (kind !== "none" && !cycle) continue;
-    const k = `${key}|${cycle}`; if (keys[k]) continue;
+    const k = `${key}|${cycle}`;
+    const accl = typeof o.gospel_acclamation === "string" ? o.gospel_acclamation : "";
+    if (keys[k]) { if (accl && !keys[k].acclamation) keys[k].acclamation = accl; continue; }
     const readings = litcalReadings({ ...o }); if (!readings.length) continue;
-    keys[k] = { title: "", readings, from: `litcal ${f}` }; filled++;
+    keys[k] = { title: "", readings, from: `litcal ${f}`, acclamation: accl || undefined }; filled++;
   }
 }
 
@@ -159,6 +161,33 @@ for (const w of weak) {
   const cycle = kind === "weekday" ? w.cycleOf.weekdayCycle : kind === "sunday" ? w.cycleOf.sundayCycle : "";
   const k = `${w.key}|${cycle}`;
   if (!keys[k]) { keys[k] = { title: "", readings: w.readings, from: `ambo ${w.date} (memorial day)` }; weakAdded++; }
+}
+
+
+const ACCL = path.join(SRC, "acclamations.json");
+if (fs.existsSync(ACCL)) {
+  const extra = JSON.parse(fs.readFileSync(ACCL, "utf8")) as Record<string, string>;
+  for (const [k, v] of Object.entries(extra)) {
+    if (k.startsWith("_") || !v) continue;
+    if (!keys[k]) continue;
+    if (!keys[k].acclamation) keys[k].acclamation = v;
+  }
+}
+function withAlleluia(readings: LectionaryReading[], citation?: string): LectionaryReading[] {
+  if (!citation || readings.some((r) => r.slot === "alleluia")) return readings;
+  const r = reading("alleluia", "Gospel Acclamation", citation);
+  if (!r) return readings;
+  const i = readings.findIndex((x) => x.slot === "gospel");
+  return i >= 0 ? [...readings.slice(0, i), r, ...readings.slice(i)] : [...readings, r];
+}
+for (const [k, row] of Object.entries(keys)) {
+  if (row.acclamation) row.readings = withAlleluia(row.readings, row.acclamation);
+}
+for (const [date, row] of Object.entries(dates)) {
+  const d = liturgicalDay(date, "us-test");
+  const tryKeys = [`${d.key}|${d.cycle}`, `${d.key}|${d.sundayCycle}`, `${d.temporalKey}|${d.weekdayCycle}`, `${d.temporalKey}|`];
+  const accl = tryKeys.map((k) => keys[k]?.acclamation).find(Boolean) ?? row.acclamation;
+  if (accl) row.readings = withAlleluia(row.readings, accl);
 }
 
 const errors = problems.filter((p) => !p.startsWith("note:"));

@@ -324,10 +324,12 @@ API (used by the chat screen): `GET/POST /api/groups/<id>/messages` (`?since=` f
 
 **Daily readings** (`/readings`, `/readings/YYYY-MM-DD`, a card on `/bible`):
 - The **liturgical calendar is calculated** (seasons, Sundays, solemnities, feasts, memorials, transfers, cycles A/B/C and I/II). `LITURGY_CALENDAR=nigeria` (default: Epiphany, Ascension and Corpus Christi on Sundays; Bl. Tansi on 20 January) or `general`.
-- For each day: the first reading, the psalm, the second reading (Sundays and solemnities) and the gospel, with **exact verse ranges** and the **full Douay-Rheims text inline**; alternatives (e.g. "or" readings, the Easter Vigil) fold out. Notes explain where the Douay differs (Tobit, Sirach, the Greek parts of Esther, partial verses such as "16b").
+- For each day: the first reading, the psalm, the second reading (Sundays and solemnities) and the gospel, with **exact verse ranges** and the **full Douay-Rheims text inline** in missalette form (incipit, flowing paragraphs, "The word of the Lord.", Gospel dialogue); alternatives (e.g. "or" readings, the Easter Vigil) fold out. Notes explain where the Douay differs (Tobit, Sirach, the Greek parts of Esther, partial verses such as "16b").
+- The **responsorial psalm** shows a bold **R.** refrain (the Douay-Rheims of the customary response verse, or a verse of that psalm when the customary one is not known) after each stanza, and a **Gospel acclamation** (Alleluia, or the Lenten acclamation in Lent and most of the Triduum). These are not official lectionary wording.
 - A small optional **Compare with USCCB** link (opens bible.usccb.org; no USCCB text is copied).
-- Citations: `data/lectionary/olm.json` (built by `npm run lectionary:build` from the ambo calendars and the Liturgical Calendar API files). **Complete for 2026 and 2027.** Other years use the citations by celebration, which cover most days but not Year C Sundays and some weekday memorials; such days say so and offer the compare link. Drop a newer `united-states-YYYY.json` from ambo into `data/lectionary/source/` and rebuild to extend.
+- Citations: `data/lectionary/olm.json` (built by `npm run lectionary:build` from the ambo calendars, the Liturgical Calendar API files, and `data/lectionary/source/acclamations.json`). **Complete for 2026 and 2027.** Other years use the citations by celebration, which cover most days but not Year C Sundays and some weekday memorials; such days say so and offer the compare link. Drop a newer `united-states-YYYY.json` from ambo into `data/lectionary/source/` and rebuild to extend.
 - **Licensed lectionary later:** put licensed reading HTML in `lectionary_texts` (per day + reading); it replaces the Douay-Rheims text for that reading automatically, with its own attribution.
+- A calendar popover and previous / today / next icons sit above the readings. The site footer has **RSS** and **Sitemap** (`/sitemap.xml`).
 
 **Search** (`/search`, the magnifier in the header):
 - Postgres full-text search (`websearch_to_tsquery`, so "quoted phrases", `or` and `-word` work) over news, events, pages, places, interests, albums, groups, prayer requests, group messages, drafts, people and the Bible, plus trigram matching on names and titles.
@@ -338,7 +340,7 @@ API (used by the chat screen): `GET/POST /api/groups/<id>/messages` (`?since=` f
 
 **Chat (round 7 gaps fixed):** an **Edit** item in the message menu for your own messages (the composer switches to "Editing your message"; Enter or ✓ saves, Esc cancels; the message shows "edited"); the browser now refuses files over `CHAT_MAX_FILE_MB` before uploading (the attach button shows the limit), matching the server.
 
-Tests: `tests/round8.test.ts` (73 books and aliases, Greek additions, versification anchors, reference parser, calendar against ambo for 2026–27, every 2026–27 day has full text, search permissions and suggestions) and `node scripts/e2e-round8.mjs http://localhost:3100` (start the app with e.g. `CHAT_MAX_FILE_MB=8` and run the script with the same value). `node scripts/screens-round8.mjs` takes the screenshots.
+Tests: `tests/round8.test.ts` (73 books and aliases, Greek additions, versification anchors, reference parser, calendar against ambo for 2026–27, every 2026–27 day has full text, search permissions and suggestions), `tests/round10.test.ts` (missalette incipits, psalm stanzas, responses and acclamations) and `node scripts/e2e-round8.mjs http://localhost:3100` (start the app with e.g. `CHAT_MAX_FILE_MB=8` and run the script with the same value). `node scripts/screens-round8.mjs` takes the earlier screenshots; later rounds have their own `screens-roundN.mjs`.
 
 ## Project layout
 
@@ -356,6 +358,26 @@ src/app/bible, src/app/readings, src/app/search   Bible reader, daily readings, 
 src/lib/bible, src/lib/liturgy, src/lib/search*.ts   references, calendar, readings, search
 data/bible, data/lectionary   bundled Bible text and lectionary citations (+ sources and licences)
 tests                 vitest unit + integration tests
+```
+
+## Upgrading an existing install (round 10, 29 November 2026)
+
+```bash
+npm ci
+# no new SQL migration this round
+npm run content:import -- --force   # or npm run db:seed; required so the rebuilt olm.json (acclamation slots) is loaded
+# Docker: rebuild the image (it copies the updated data/lectionary/olm.json)
+# restart the app (and the worker if it is running)
+```
+
+The lectionary checksum changed, so a normal `db:seed` without `--force` will skip the file and leave Sunday acclamations missing from existing installs. There is no new Drizzle migration. After the import, `/readings` shows flowing missalette text, psalm responses and Gospel acclamations; the footer has RSS and Sitemap; `/sitemap.xml` lists public pages, news, events and daily readings.
+
+## Upgrading an existing install (round 9, 29 November 2026)
+
+```bash
+# no new packages, no migration, no seed
+# restart the app (header, phone tab, hero, home card and footer used a crucifix for Pray the rosary;
+# round 10 replaced that with a plain Latin cross)
 ```
 
 ## Upgrading an existing install (round 8, 29 November 2026)

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Bell, ChevronDown, LogOut, Settings, ShieldCheck, UserRound, Camera, Clock } from "lucide-react";
+import { Bell, LogOut, Settings, ShieldCheck, UserRound, Camera, Clock } from "lucide-react";
 import { UserAvatar } from "./ui/Avatar";
 import { logoutAction } from "@/app/actions/auth";
 import type { HeaderViewer } from "./Header";
@@ -44,10 +44,9 @@ export function UserMenu({ viewer, unread }: { viewer: HeaderViewer; unread: num
     <div ref={ref} className="relative">
       <button ref={btn} type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-controls={menuId}
         aria-label={`Open your menu${unread ? `, ${unread} new notifications` : ""}`}
-        className="avatar-button group relative flex items-center gap-2 rounded-full py-1 pl-1 pr-2 text-navy transition hover:bg-mist">
+        className="avatar-button group relative flex items-center gap-2 rounded-full py-1 pl-1 pr-1.5 text-navy transition hover:bg-mist sm:pr-2.5">
         <UserAvatar src={viewer.avatar} name={viewer.name} size={34} className="transition-transform group-hover:scale-105" />
         <span className="hidden max-w-32 truncate text-sm font-semibold sm:inline">{viewer.name}</span>
-        <ChevronDown className={`h-4 w-4 text-navy/60 transition-transform duration-200 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
         {unread > 0 && <span className="badge-pop absolute -left-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-[11px] font-bold text-navy ring-2 ring-white">{unread}</span>}
       </button>
       <div id={menuId} role="menu" aria-label="Your account" data-open={open} className="menu-panel absolute right-0 top-full z-50 mt-2 w-64 origin-top-right rounded-2xl border border-sky/50 bg-white p-1.5 shadow-[0_12px_40px_rgba(27,42,65,0.16)]">

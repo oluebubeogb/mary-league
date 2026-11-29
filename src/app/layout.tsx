@@ -3,8 +3,8 @@ import { Lora, Nunito_Sans } from "next/font/google";
 import "./globals.css";
 import Link from "next/link";
 import { Header, Logo } from "@/components/Header";
-import { Info, Sparkles, ShieldCheck } from "lucide-react";
-import { Crucifix } from "@/components/icons/Crucifix";
+import { Info, Sparkles, ShieldCheck, Rss, Waypoints } from "lucide-react";
+import { Cross } from "@/components/icons/Cross";
 import { BottomNav } from "@/components/BottomNav";
 import { getSettings } from "@/lib/settings";
 import { getViewer } from "@/lib/auth";
@@ -16,12 +16,13 @@ import { headers } from "next/headers";
 import { NavProvider } from "@/components/nav/NavProvider";
 import { navInfoFor, getScope } from "@/lib/unit-context";
 import { myGroups, unreadCounts } from "@/lib/groups";
+import { getRoot } from "@/lib/units";
 
 const lora = Lora({ subsets: ["latin", "latin-ext"], variable: "--font-lora", display: "swap" });
 const nunito = Nunito_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-nunito", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const s = await getSettings();
+  const [s, root] = await Promise.all([getSettings(), getRoot()]);
   return {
     metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
     title: { default: s.siteName, template: `%s · ${s.shortName}` },
@@ -30,6 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
     appleWebApp: { capable: true, title: s.shortName, statusBarStyle: "default" },
     // Favicon, icon.png and apple-icon.png (the rosary) live in src/app and are picked up automatically.
     openGraph: { siteName: s.siteName, images: ["/images/mary-og-1200.jpg"] },
+    alternates: { types: { "application/rss+xml": [{ url: `/api/feed/${root.id}/rss`, title: `${s.siteName} news` }] } },
   };
 }
 
@@ -37,7 +39,7 @@ export const viewport: Viewport = { themeColor: "#2F62B0", width: "device-width"
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const path = (await headers()).get("x-mlg-path") ?? "/";
-  const [s, viewer, nav, scope] = await Promise.all([getSettings(), getViewer(), navInfoFor(path), getScope()]);
+  const [s, viewer, nav, scope, root] = await Promise.all([getSettings(), getViewer(), navInfoFor(path), getScope(), getRoot()]);
   let unread = 0, groupUnread = 0;
   if (viewer) {
     const [r] = await db.select({ n: count() }).from(schema.notifications).where(and(eq(schema.notifications.userId, viewer.id), isNull(schema.notifications.readAt)));
@@ -66,9 +68,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </div>
             <nav aria-label="Footer" className="grid grid-cols-2 gap-2">
               <Link className="footer-link" href="/about"><Info aria-hidden="true" />About us</Link>
-              <Link className="footer-link" href="/rosary"><Crucifix aria-hidden="true" />Pray the rosary</Link>
+              <Link className="footer-link" href="/rosary"><Cross aria-hidden="true" />Pray the rosary</Link>
               <Link className="footer-link" href="/interests"><Sparkles aria-hidden="true" />Interests</Link>
               <Link className="footer-link" href="/privacy"><ShieldCheck aria-hidden="true" />Privacy and safeguarding</Link>
+              <a className="footer-link" href={`/api/feed/${root.id}/rss`}><Rss aria-hidden="true" />RSS</a>
+              <Link className="footer-link" href="/sitemap.xml"><Waypoints aria-hidden="true" />Sitemap</Link>
             </nav>
           </div>
         </footer>

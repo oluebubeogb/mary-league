@@ -25,7 +25,6 @@ export async function NewsList({ ctx }: { ctx: Ctx }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="section-title">News and announcements</h1>
         <div className="flex gap-2">
-          <a href={`/api/feed/${unit.id}/rss`} className="btn-ghost btn-sm">RSS</a>
           {canManage && <Link href={`${sectionUrl(url, "news")}/new`} className="btn-primary btn-sm">+ New post</Link>}
         </div>
       </div>

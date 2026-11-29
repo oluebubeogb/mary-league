@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { MenuLanguage } from "@/lib/rosary";
 import { HandHeart as LiHandHeart, Globe as LiGlobe, MapPin as LiMapPin, Mic, Square, Send, Check, Clock, Upload } from "lucide-react";
+import { Select } from "@/components/ui/Select";
 
 type T = { key: string; title: string; text: string; state: "done" | "waiting" | null };
 
@@ -49,11 +50,11 @@ export function Recorder({ texts, languages, initialLang, unit, units }: {
     <div className="card mt-6 space-y-4 p-5">
       <div className="grid gap-3 sm:grid-cols-3">
         <div><label className="label icon-label" htmlFor="ru"><span className="icon-chip" aria-hidden="true"><LiMapPin /></span>For</label>
-          <select id="ru" className="input" value={unit.id} onChange={(e) => router.push(`/rosary/record?unit=${e.target.value}&lang=${lang}`)}>{units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
+          <Select id="ru" value={unit.id} ariaLabel="For" options={units.map((u) => ({ value: u.id, label: u.name }))} onChange={(v) => router.push(`/rosary/record?unit=${v}&lang=${lang}`)} /></div>
         <div><label className="label icon-label" htmlFor="rl"><span className="icon-chip" aria-hidden="true"><LiGlobe /></span>Language</label>
-          <select id="rl" className="input" value={lang} onChange={(e) => { setLang(e.target.value); setKey((texts[e.target.value] ?? [])[0]?.key); }}>{languages.map((l) => <option key={l.code} value={l.code}>{l.parentCode ? `\u2003${l.label}` : l.label}</option>)}</select></div>
+          <Select id="rl" value={lang} ariaLabel="Language" options={languages.map((l) => ({ value: l.code, label: l.label, indent: !!l.parentCode }))} onChange={(v) => { setLang(v); setKey((texts[v] ?? [])[0]?.key); }} /></div>
         <div><label className="label icon-label" htmlFor="rk"><span className="icon-chip" aria-hidden="true"><LiHandHeart /></span>Prayer</label>
-          <select id="rk" className="input" value={key} onChange={(e) => setKey(e.target.value)}>{list.map((t) => <option key={t.key} value={t.key}>{t.title}{t.state === "done" ? " ✓" : t.state === "waiting" ? " (waiting)" : ""}</option>)}</select></div>
+          <Select id="rk" value={key} ariaLabel="Prayer" options={list.map((t) => ({ value: t.key, label: `${t.title}${t.state === "done" ? " ✓" : t.state === "waiting" ? " (waiting)" : ""}` }))} onChange={setKey} /></div>
       </div>
       {cur?.state && <p className="flex items-center gap-1.5 text-sm text-navy/70">{cur.state === "done" ? <><Check className="h-4 w-4 text-green-700" aria-hidden="true" />{unit.name} already has this prayer. A new recording can replace it after review.</> : <><Clock className="h-4 w-4 text-amber-700" aria-hidden="true" />A recording of this prayer is waiting for review.</>}</p>}
       {cur && <div className="rounded-xl bg-mist p-4"><p className="font-semibold">{cur.title}</p><p className="mt-2 whitespace-pre-line font-serif text-xl leading-relaxed">{cur.text}</p></div>}

@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { BookOpen, Bookmark, CalendarDays, Search, ArrowRight } from "lucide-react";
 import { BOOKS, type BookDef } from "@/lib/bible/books";
-import { defaultTranslation } from "@/lib/bible/server";
 import { liturgicalDay, lagosToday, prettyDate } from "@/lib/liturgy/calendar";
 import { readingsFor } from "@/lib/liturgy/readings";
 import { litColor } from "@/lib/liturgy/colors";
 import { getViewer } from "@/lib/auth";
+import { defaultTranslation } from "@/lib/bible/server";
 
 export const metadata = { title: "Bible" };
 export const dynamic = "force-dynamic";
@@ -18,14 +18,13 @@ const SECTION_NAME: Record<string, string> = { Pentateuch: "The Pentateuch", His
 
 export default async function BiblePage() {
   const today = lagosToday();
-  const [tr, viewer, r] = await Promise.all([defaultTranslation(), getViewer(), readingsFor(today)]);
+  const [viewer, r, tr] = await Promise.all([getViewer(), readingsFor(today), defaultTranslation()]);
   const day = r.day ?? liturgicalDay(today);
   const c = litColor(day.color);
   return (
     <div className="container-page py-8">
       <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-marian"><BookOpen className="h-4 w-4" aria-hidden="true" />Holy Scripture</p>
       <h1 className="section-title mt-2">The Bible</h1>
-      <p className="mt-1 max-w-2xl text-navy/75">All 73 books of the Catholic Bible in the {tr?.name ?? "Douay-Rheims Bible"}, with modern book names and verse numbers. Douay names (Tobias, Josue, 1 Paralipomenon…) work too.</p>
 
       <div className="mt-6 grid gap-4 md:grid-cols-[1.3fr_1fr]">
         <Link href="/readings" className="card card-lift block overflow-hidden no-underline" data-testid="today-card">
@@ -36,7 +35,7 @@ export default async function BiblePage() {
             <p className="muted text-sm"><span className="lit-swatch" style={{ background: c.hex }} aria-hidden="true" /> {c.name} · {day.seasonName}</p>
             {r.readings.length > 0 && (
               <ul className="mt-3 space-y-0.5 text-[0.95rem] text-navy/85">
-                {r.readings.filter((x) => x.slot !== "vigil").slice(0, 4).map((x) => <li key={x.label + x.citation}><span className="muted">{x.label}:</span> {x.main.label}</li>)}
+                {r.readings.filter((x) => x.slot === "first" || x.slot === "psalm" || x.slot === "second" || x.slot === "gospel").slice(0, 4).map((x) => <li key={x.label + x.citation}><span className="muted">{x.label}:</span> {x.main.label}</li>)}
               </ul>
             )}
             <span className="link-arrow mt-3 inline-flex items-center gap-1 font-semibold text-marian">Read them in full <ArrowRight className="h-4 w-4" aria-hidden="true" /></span>

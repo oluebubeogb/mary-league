@@ -516,3 +516,50 @@ main > * { animation: fade-in .35s ease both; }
   .search-hit:hover { background: var(--color-mist); }
   .ai-answer { border-radius: 1rem; padding: 1rem 1.1rem; background: linear-gradient(135deg, #f6f9fe, #eef4fc); box-shadow: inset 0 0 0 1px rgb(169 200 232 / .7); }
 }
+
+
+/* ---------- Custom select ---------- */
+.select-panel { min-width: 16rem; border-radius: 1rem; border: 1px solid rgb(169 200 232 / .7); background: #fff; padding: .35rem; box-shadow: 0 16px 40px rgb(27 42 65 / .16), 0 0 0 1px rgb(255 255 255 / .6); }
+.select-option { display: flex; align-items: center; gap: .6rem; border-radius: .7rem; padding: .55rem .75rem; font-size: .95rem; font-weight: 600; color: var(--color-navy); cursor: pointer; }
+.select-option.is-indent { padding-left: 1.5rem; }
+.select-option.is-hi, .select-option:hover { background: var(--color-mist); }
+.select-option.is-on { color: var(--color-marian); }
+.select-option.is-on.is-hi { background: rgb(47 98 176 / .1); }
+
+/* ---------- Readings date nav + calendar ---------- */
+.nav-icon-btn { display: inline-grid; place-items: center; width: 2.35rem; height: 2.35rem; border-radius: 9999px; color: var(--color-navy); background: var(--color-mist); border: 1px solid rgb(47 98 176 / .1); text-decoration: none; transition: background-color .15s, color .15s, transform .15s, box-shadow .15s; }
+.nav-icon-btn:hover { background: var(--color-powder); color: var(--color-marian); box-shadow: 0 4px 12px rgb(47 98 176 / .16); }
+.nav-icon-btn:active { transform: scale(.96); }
+.nav-icon-btn.is-current { background: var(--color-marian); color: #fff; border-color: transparent; }
+.nav-date-btn { display: inline-flex; align-items: center; gap: .45rem; height: 2.35rem; padding: 0 .9rem; border-radius: 9999px; font-size: .875rem; font-weight: 700; color: var(--color-navy); background: #fff; border: 1px solid rgb(47 98 176 / .18); box-shadow: 0 1px 3px rgb(47 98 176 / .08); cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.nav-date-btn:hover, .nav-date-btn[aria-expanded="true"] { border-color: var(--color-marian); box-shadow: 0 0 0 3px rgb(47 98 176 / .16); }
+.cal-pop { width: 18.5rem; border-radius: 1.1rem; border: 1px solid rgb(169 200 232 / .7); background: #fff; padding: .85rem; box-shadow: 0 18px 44px rgb(27 42 65 / .18); }
+.cal-head { display: flex; align-items: center; gap: .4rem; margin-bottom: .6rem; }
+.cal-title { flex: 1; text-align: center; font-weight: 800; color: var(--color-navy); }
+.cal-nav { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 9999px; color: var(--color-marian); }
+.cal-nav:hover { background: var(--color-mist); }
+.cal-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: .15rem; margin-bottom: .25rem; text-align: center; font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: rgb(27 42 65 / .45); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: .15rem; }
+.cal-day { position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 9999px; font-size: .875rem; font-weight: 600; color: var(--color-navy); }
+.cal-day:hover { background: var(--color-mist); }
+.cal-day.is-outside { color: rgb(27 42 65 / .35); }
+.cal-day.is-today { box-shadow: inset 0 0 0 2px var(--color-marian); }
+.cal-day.is-selected, .cal-day.is-selected:hover { background: var(--color-marian); color: #fff; box-shadow: 0 4px 10px rgb(47 98 176 / .3); }
+.cal-day.is-selected.is-today { box-shadow: 0 4px 10px rgb(47 98 176 / .3), inset 0 0 0 2px #fff; }
+.cal-dot { position: absolute; bottom: 3px; left: 50%; width: 5px; height: 5px; border-radius: 99px; transform: translateX(-50%); box-shadow: 0 0 0 1px #fff; }
+.cal-day.is-selected .cal-dot { box-shadow: 0 0 0 1px var(--color-marian); }
+.cal-actions { display: flex; justify-content: space-between; margin-top: .65rem; padding-top: .5rem; border-top: 1px solid rgb(169 200 232 / .5); }
+.cal-action { font-size: .8rem; font-weight: 800; color: var(--color-marian); padding: .25rem .4rem; border-radius: .4rem; }
+.cal-action:hover { background: var(--color-mist); }
+
+/* ---------- Lectionary missalette ---------- */
+.reading-prose { font-family: var(--font-serif); font-size: 1.08rem; line-height: 1.7; color: var(--color-navy); }
+.reading-prose p { margin: 0 0 .9rem; }
+.reading-incipit { font-style: italic; color: rgb(27 42 65 / .8); margin-bottom: .85rem; }
+.reading-dialogue { margin: .15rem 0 .85rem; }
+.reading-r, .psalm-r { color: #9b1b30; font-weight: 700; }
+.reading-r { display: block; margin: .15rem 0; }
+.psalm-stanza { margin: .85rem 0; }
+.psalm-line { margin: 0; line-height: 1.55; }
+.reading-close { margin-top: 1rem; }
+.acclamation { margin-top: 1.5rem; padding-top: 1.25rem; }

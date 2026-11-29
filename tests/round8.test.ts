@@ -164,7 +164,7 @@ describe("daily readings", () => {
   }, 120_000);
   it("shows the four readings on a Sunday, with exact ranges", async () => {
     const r = await readingsFor("2026-11-29", "nigeria");
-    expect(r.readings.map((x) => x.slot)).toEqual(["first", "psalm", "second", "gospel"]);
+    expect(r.readings.map((x) => x.slot)).toEqual(["first", "psalm", "second", "alleluia", "gospel"]);
     expect(r.readings[0].main.label).toBe("Isaiah 63:16–17, 19; 64:2–7");
     const v = r.readings[0].main.parts.flatMap((p) => p.verses.map((x) => `${x.chapter}:${x.verse}`));
     expect(v[0]).toBe("63:16");

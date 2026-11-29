@@ -3,12 +3,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { House, Newspaper, CalendarHeart, Images, HandHeart, Sparkles, Info, Wrench } from "lucide-react";
-import { Crucifix } from "@/components/icons/Crucifix";
+import { Cross } from "@/components/icons/Cross";
 import { sectionHref, splitUnitPath } from "@/lib/nav";
 import { useNav } from "./NavProvider";
 
 const ITEMS = [
-  [null, "Home", House], ["rosary", "Rosary", Crucifix], ["news", "News", Newspaper], ["events", "Events", CalendarHeart],
+  [null, "Home", House], ["rosary", "Rosary", Cross], ["news", "News", Newspaper], ["events", "Events", CalendarHeart],
   ["gallery", "Gallery", Images], ["prayers", "Prayers", HandHeart], ["about", "About", Info],
 ] as const;
 
@@ -29,7 +29,7 @@ export function SiteNav() {
   const split = splitUnitPath(path);
   const current = split ? split.section ?? "" : path === "/rosary" ? "rosary" : path.startsWith("/interests") ? "interests" : "-";
   const sameUnit = split ? split.base === base || info.path === path : path === "/rosary";
-  const items: { href: string; label: string; Icon: typeof House | typeof Crucifix; key: string }[] = ITEMS.map(([s, label, Icon]) => ({ href: sectionHref(base, s), label, Icon, key: s ?? "" }));
+  const items: { href: string; label: string; Icon: typeof House | typeof Cross; key: string }[] = ITEMS.map(([s, label, Icon]) => ({ href: sectionHref(base, s), label, Icon, key: s ?? "" }));
   items.push({ href: "/interests", label: "Interests", Icon: Sparkles, key: "interests" });
   if (info.canManage && (info.base === base)) items.push({ href: sectionHref(base, "manage"), label: "Manage", Icon: Wrench, key: "manage" });
 
