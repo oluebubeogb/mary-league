@@ -32,14 +32,18 @@ export const DEFAULT_SETTINGS = {
 export type Settings = typeof DEFAULT_SETTINGS;
 
 export const getSettings = cache(async (): Promise<Settings> => {
-  const rows = await db.select().from(schema.siteSettings);
-  const s: Record<string, unknown> = { ...DEFAULT_SETTINGS };
-  for (const r of rows) s[r.key] = r.value;
-  const out = s as Settings;
-  // Older installs may still point at the removed painting.
-  if (typeof out.heroImage !== "string" || out.heroImage.includes("virgin-in-prayer")) out.heroImage = DEFAULT_SETTINGS.heroImage;
-  out.models = { ...DEFAULT_SETTINGS.models, ...(out.models ?? {}), tts: { ...DEFAULT_SETTINGS.models.tts, ...(out.models?.tts ?? {}) } };
-  return out;
+  try {
+    const rows = await db.select().from(schema.siteSettings);
+    const s: Record<string, unknown> = { ...DEFAULT_SETTINGS };
+    for (const r of rows) s[r.key] = r.value;
+    const out = s as Settings;
+    // Older installs may still point at the removed painting.
+    if (typeof out.heroImage !== "string" || out.heroImage.includes("virgin-in-prayer")) out.heroImage = DEFAULT_SETTINGS.heroImage;
+    out.models = { ...DEFAULT_SETTINGS.models, ...(out.models ?? {}), tts: { ...DEFAULT_SETTINGS.models.tts, ...(out.models?.tts ?? {}) } };
+    return out;
+  } catch {
+    return { ...DEFAULT_SETTINGS, models: { ...DEFAULT_SETTINGS.models, tts: { ...DEFAULT_SETTINGS.models.tts } } };
+  }
 });
 
 export async function setSetting(key: keyof Settings, value: unknown, by?: string) {

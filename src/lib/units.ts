@@ -7,10 +7,35 @@ import { RESERVED_SLUGS } from "./permissions";
 export const SECTIONS = ["about", "history", "patron", "news", "events", "gallery", "prayers", "rosary", "manage"] as const;
 export type Section = (typeof SECTIONS)[number];
 
+/** Used when the database is unreachable (for example during a Docker image build). */
+export const FALLBACK_ROOT: Unit = {
+  id: "00000000-0000-0000-0000-000000000000",
+  level: "national",
+  name: "Mary League Girls Association of Nigeria",
+  shortName: "Mary League Girls",
+  slug: "",
+  parentId: null,
+  path: "/",
+  depth: 0,
+  patron: null,
+  tagline: null,
+  cathedral: null,
+  coverImage: null,
+  avatarImage: null,
+  status: "active",
+  sortOrder: 0,
+  createdBy: null,
+  createdAt: new Date(0),
+};
+
 export const getRoot = cache(async (): Promise<Unit> => {
-  const [r] = await db.select().from(schema.units).where(eq(schema.units.level, "national")).limit(1);
-  if (!r) throw new Error("No national unit. Run the seed: npm run db:seed");
-  return r;
+  try {
+    const [r] = await db.select().from(schema.units).where(eq(schema.units.level, "national")).limit(1);
+    if (r) return r;
+  } catch {
+    return FALLBACK_ROOT;
+  }
+  throw new Error("No national unit. Run the seed: npm run db:seed");
 });
 
 export const getUnit = cache(async (id: string): Promise<Unit | null> => {

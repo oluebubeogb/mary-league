@@ -372,6 +372,8 @@ npm run content:import -- --force   # or npm run db:seed; required so the rebuil
 
 The lectionary checksum changed, so a normal `db:seed` without `--force` will skip the file and leave Sunday acclamations missing from existing installs. There is no new Drizzle migration. After the import, `/readings` shows flowing missalette text, psalm responses and Gospel acclamations; the footer has RSS and Sitemap; `/sitemap.xml` lists public pages, news, events and daily readings.
 
+`/sitemap.xml` is rendered on request (`force-dynamic`), not during `next build`, so a Docker/Coolify image build does not need Postgres or Redis. If the database is down, the sitemap still lists the public pages and daily readings. Redeploy the image after this fix (commit on `main`); no migration or re-import is required for the sitemap change alone.
+
 ## Upgrading an existing install (round 9, 29 November 2026)
 
 ```bash
