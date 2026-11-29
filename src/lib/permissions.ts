@@ -118,7 +118,7 @@ export function ageGroup(birthYear: number | null | undefined, now = new Date())
 export const RESERVED_SLUGS = new Set([
   "about", "history", "patron", "news", "events", "gallery", "prayers", "manage", "edit",
   "rosary", "login", "signup", "logout", "admin", "api", "account", "interests", "media",
-  "offline", "privacy", "feed", "calendar", "search", "new", "groups", "bible", "readings", "lectionary", "sw.js", "manifest.webmanifest", "icons", "images", "_next",
+  "offline", "privacy", "feed", "calendar", "search", "new", "groups", "bible", "readings", "lectionary", "credits", "credits", "sw.js", "manifest.webmanifest", "icons", "images", "_next",
 ]);
 
 export function validateSlug(slug: string): string | null {

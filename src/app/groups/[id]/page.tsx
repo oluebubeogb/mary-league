@@ -7,6 +7,7 @@ import { loadPage, loadPinned } from "@/lib/chat";
 import { getChain, urlFromChain } from "@/lib/units";
 import { GroupAvatar } from "@/components/groups/GroupAvatar";
 import { ChatRoom } from "@/components/groups/ChatRoom";
+import { MAX_FILE_MB } from "@/lib/chat-files";
 import { ActionForm } from "@/components/ActionForm";
 import { requestJoinAction, cancelRequestAction } from "@/app/actions/groups";
 
@@ -71,7 +72,7 @@ export default async function GroupChat({ params, searchParams }: { params: Prom
       groupId={g.id} meId={v.id} isAdmin={a.isAdmin} canPost={a.canPost && v.status === "verified"} disabledReason={reason}
       name={name} subtitle={`${g.kind === "unit" ? "Everyone in the unit" : g.unit.name} · ${count} member${count === 1 ? "" : "s"}`}
       avatar={<GroupAvatar group={g} unit={g.unit} size={40} />}
-      init={{ ...page, pinned, serverTime: t0.toISOString() }} focusId={sp.m ?? null}
+      init={{ ...page, pinned, serverTime: t0.toISOString() }} focusId={sp.m ?? null} maxFileMb={MAX_FILE_MB}
     />
   );
 }

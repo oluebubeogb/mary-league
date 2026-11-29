@@ -1,5 +1,5 @@
 import {
-  pgTable, pgEnum, uuid, text, integer, boolean, timestamp, jsonb, numeric, uniqueIndex, index, primaryKey,
+  pgTable, pgEnum, uuid, text, integer, boolean, timestamp, jsonb, numeric, uniqueIndex, index, primaryKey, date, smallint,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -538,3 +538,118 @@ export const linkPreviews = pgTable("link_previews", {
 });
 export type Group = typeof groups.$inferSelect;
 export type GroupMessage = typeof groupMessages.$inferSelect;
+
+/* ---------------------------------------------------------------- Bible ------------------------------------------------------------ */
+/**
+ * Translation-aware: every verse belongs to a translation. All translations are stored in the same
+ * (modern Catholic, NABRE-style) numbering so references, bookmarks and the lectionary work across them;
+ * `native` keeps a verse's own number where it differs (the Douay's Psalm 22 is our Psalm 23).
+ * Full-text search uses a generated `search_tsv` column added in SQL (drizzle/0006).
+ */
+export const bibleTranslations = pgTable("bible_translations", {
+  code: text("code").primaryKey(), // dra
+  name: text("name").notNull(),
+  shortName: text("short_name").notNull(),
+  language: text("language").notNull().default("en"),
+  license: text("license").notNull(), // "Public domain" or the licence terms
+  source: text("source").notNull().default(""),
+  sourceUrl: text("source_url"),
+  /** How references map onto this text's numbering. All stored text is in "modern" numbering. */
+  versification: text("versification").notNull().default("modern"),
+  isDefault: boolean("is_default").notNull().default(false),
+  enabled: boolean("enabled").notNull().default(true),
+  /** Hash of the imported data, so the importer knows when to refresh. */
+  version: text("version").notNull().default(""),
+  importedAt: timestamp("imported_at", { withTimezone: true }),
+});
+
+export const bibleBooks = pgTable("bible_books", {
+  translation: text("translation").notNull().references(() => bibleTranslations.code, { onDelete: "cascade" }),
+  code: text("code").notNull(), // USFM code: GEN, 1SA, PSA, SIR...
+  position: smallint("position").notNull(),
+  name: text("name").notNull(),
+  chapters: smallint("chapters").notNull(),
+  verseCounts: jsonb("verse_counts").$type<number[]>().notNull(),
+}, (t) => [primaryKey({ columns: [t.translation, t.code] })]);
+
+export const bibleVerses = pgTable("bible_verses", {
+  translation: text("translation").notNull().references(() => bibleTranslations.code, { onDelete: "cascade" }),
+  book: text("book").notNull(),
+  chapter: smallint("chapter").notNull(),
+  verse: smallint("verse").notNull(),
+  /** When one source verse covers two modern verses (e.g. 13-14), the last one. */
+  verseEnd: smallint("verse_end"),
+  text: text("text").notNull(),
+  /** The translation's own chapter:verse where it differs ("22:1" for Psalm 23:1 in the Douay). */
+  native: text("native"),
+}, (t) => [primaryKey({ columns: [t.translation, t.book, t.chapter, t.verse] })]);
+
+export const bibleBookmarks = pgTable("bible_bookmarks", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  translation: text("translation").notNull().default("dra"),
+  book: text("book").notNull(),
+  chapter: smallint("chapter").notNull(),
+  verseStart: smallint("verse_start").notNull(),
+  verseEnd: smallint("verse_end").notNull(),
+  note: text("note").notNull().default(""),
+  createdAt: created(),
+}, (t) => [uniqueIndex("bible_bookmarks_once").on(t.userId, t.book, t.chapter, t.verseStart, t.verseEnd), index("bible_bookmarks_user").on(t.userId, t.createdAt)]);
+
+/* ------------------------------------------------------------- Lectionary ---------------------------------------------------------- */
+export type LectionaryReading = {
+  slot: "first" | "psalm" | "second" | "gospel" | "alleluia" | "vigil";
+  /** Shown heading, e.g. "First Reading", "Responsorial Psalm", "Reading 4". */
+  label: string;
+  /** Citation as printed in the lectionary (NABRE numbering), e.g. "Isa 63:16b-17, 19b; 64:2-7". */
+  citation: string;
+  /** "or" alternatives, e.g. the shorter form of a gospel. */
+  alternatives?: string[];
+};
+
+/**
+ * A lectionary is a set of citations per liturgical day. The bundled one ("olm") is citations only,
+ * shown with the text of a Bible translation. A licensed lectionary (e.g. the official text with its
+ * psalm refrains) can be added as another source with rows in lectionary_texts; the reader prefers that
+ * text when present.
+ */
+export const lectionarySources = pgTable("lectionary_sources", {
+  code: text("code").primaryKey(), // olm
+  name: text("name").notNull(),
+  /** Bible translation used to show the text when the source has no text of its own. */
+  translation: text("translation").notNull().default("dra"),
+  license: text("license").notNull(),
+  attribution: text("attribution").notNull().default(""),
+  isDefault: boolean("is_default").notNull().default(false),
+  version: text("version").notNull().default(""),
+  importedAt: timestamp("imported_at", { withTimezone: true }),
+});
+
+export const lectionaryDays = pgTable("lectionary_days", {
+  id: id(),
+  source: text("source").notNull().references(() => lectionarySources.code, { onDelete: "cascade" }),
+  /** Either a calendar date (exact, for the years the data covers)... */
+  day: date("day"),
+  /** ...or a liturgical-day key that repeats every year, e.g. "OT-05-SUN" + cycle "B", "LENT-02-TUE". */
+  key: text("key"),
+  cycle: text("cycle").notNull().default(""),
+  /** On a date row: the calendar key it was matched to (rows are only used when today's celebration agrees). */
+  celebration: text("celebration"),
+  title: text("title").notNull().default(""),
+  readings: jsonb("readings").$type<LectionaryReading[]>().notNull(),
+}, (t) => [
+  uniqueIndex("lectionary_days_by_date").on(t.source, t.day).where(sql`day is not null`),
+  uniqueIndex("lectionary_days_by_key").on(t.source, t.key, t.cycle).where(sql`key is not null and day is null`),
+]);
+
+/** Licensed reading text (optional): replaces the Bible text for one reading of one day. */
+export const lectionaryTexts = pgTable("lectionary_texts", {
+  id: id(),
+  dayId: uuid("day_id").notNull().references(() => lectionaryDays.id, { onDelete: "cascade" }),
+  slot: text("slot").notNull(),
+  option: smallint("option").notNull().default(0),
+  /** Psalm refrain or gospel acclamation, when the licence includes it. */
+  refrain: text("refrain"),
+  html: text("html").notNull(),
+  copyright: text("copyright").notNull().default(""),
+}, (t) => [uniqueIndex("lectionary_texts_once").on(t.dayId, t.slot, t.option)]);

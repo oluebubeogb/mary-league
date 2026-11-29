@@ -13,6 +13,9 @@
     "db:seed:demo": "tsx --env-file-if-exists=.env src/seed/demo.ts",
     "seed:demo": "tsx --env-file-if-exists=.env src/seed/demo-load.ts",
     "seed:demo:remove": "tsx --env-file-if-exists=.env src/seed/demo-load.ts remove",
+    "content:import": "tsx --env-file-if-exists=.env src/seed/content.ts",
+    "bible:build": "node scripts/build-bible.mjs",
+    "lectionary:build": "tsx scripts/build-lectionary.ts",
     "worker": "tsx --env-file-if-exists=.env src/worker/index.ts",
     "test": "vitest run"
   },

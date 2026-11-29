@@ -2,12 +2,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { House, Newspaper, CalendarHeart, Images, HandHeart, Sparkles, Info, Flower2, Wrench, MessagesSquare } from "lucide-react";
+import { House, Newspaper, CalendarHeart, Images, HandHeart, Sparkles, Info, Wrench } from "lucide-react";
+import { Crucifix } from "@/components/icons/Crucifix";
 import { sectionHref, splitUnitPath } from "@/lib/nav";
 import { useNav } from "./NavProvider";
 
 const ITEMS = [
-  [null, "Home", House], ["rosary", "Rosary", Flower2], ["news", "News", Newspaper], ["events", "Events", CalendarHeart],
+  [null, "Home", House], ["rosary", "Rosary", Crucifix], ["news", "News", Newspaper], ["events", "Events", CalendarHeart],
   ["gallery", "Gallery", Images], ["prayers", "Prayers", HandHeart], ["about", "About", Info],
 ] as const;
 
@@ -26,11 +27,10 @@ export function SiteNav() {
   const { base, info } = useNav();
   const path = usePathname();
   const split = splitUnitPath(path);
-  const current = split ? split.section ?? "" : path === "/rosary" ? "rosary" : path.startsWith("/interests") ? "interests" : path.startsWith("/groups") ? "groups" : "-";
+  const current = split ? split.section ?? "" : path === "/rosary" ? "rosary" : path.startsWith("/interests") ? "interests" : "-";
   const sameUnit = split ? split.base === base || info.path === path : path === "/rosary";
-  const items: { href: string; label: string; Icon: typeof House; key: string }[] = ITEMS.map(([s, label, Icon]) => ({ href: sectionHref(base, s), label, Icon, key: s ?? "" }));
+  const items: { href: string; label: string; Icon: typeof House | typeof Crucifix; key: string }[] = ITEMS.map(([s, label, Icon]) => ({ href: sectionHref(base, s), label, Icon, key: s ?? "" }));
   items.push({ href: "/interests", label: "Interests", Icon: Sparkles, key: "interests" });
-  items.push({ href: "/groups", label: "Groups", Icon: MessagesSquare, key: "groups" });
   if (info.canManage && (info.base === base)) items.push({ href: sectionHref(base, "manage"), label: "Manage", Icon: Wrench, key: "manage" });
 
   const rowRef = useRef<HTMLDivElement>(null);
@@ -74,7 +74,7 @@ export function SiteNav() {
     <nav aria-label="Main" className="site-nav border-t border-sky/30" data-compact={compact === null ? undefined : compact ? "1" : "0"}>
       <div ref={rowRef} className="nav-row no-scrollbar container-page relative flex gap-1 overflow-x-auto py-1.5 max-sm:px-3">
         {items.map(({ href, label, Icon, key }) => {
-          const on = key === current && (key === "interests" || key === "groups" || sameUnit);
+          const on = key === current && (key === "interests" || sameUnit);
           return (
             <Link key={key} href={href} aria-current={on ? "page" : undefined} data-tip={label}
               className={`nav-link shrink-0 text-sm ${on ? "nav-link-on" : ""} ${key === "manage" ? "nav-manage" : ""} ${tip === key ? "tip-on" : ""}`}

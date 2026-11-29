@@ -23,6 +23,8 @@ export const DEFAULT_SETTINGS = {
     moderation: "meta/meta-llama-3-8b-instruct",
     translate: "meta/meta-llama-3-70b-instruct",
     altText: "yorickvp/llava-13b",
+    /** Optional AI answer above search results (built only from results the searcher can see). */
+    search: "meta/meta-llama-3-70b-instruct",
     tts: { en: "", ig: "", yo: "", ha: "" } as Record<string, string>,
   },
   lastBackupAt: null as string | null,

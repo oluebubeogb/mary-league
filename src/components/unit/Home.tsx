@@ -18,7 +18,8 @@ import { ChildFilter } from "./ChildFilter";
 import { UnitAvatar } from "@/components/ui/Avatar";
 import { IconLabel, IconTitle } from "@/components/ui/Label";
 import { AvatarField } from "@/components/fields";
-import { Church, Newspaper, Images, CalendarHeart, Flower2, Heart, Sparkles, Quote, ArrowRight, Plus, Megaphone } from "lucide-react";
+import { Church, Newspaper, Images, CalendarHeart, Heart, Sparkles, Quote, ArrowRight, Plus, Megaphone } from "lucide-react";
+import { Crucifix } from "@/components/icons/Crucifix";
 import { Heading as LiHeading } from "lucide-react";
 
 const PLURAL: Record<string, string> = { province: "Provinces", diocese: "Dioceses and archdioceses", deanery: "Deaneries", parish: "Parishes", station: "Stations" };
@@ -151,7 +152,7 @@ export async function UnitHome({ ctx }: { ctx: Ctx }) {
         <section className="card card-lift reveal overflow-hidden">
           <div className="rosary-card relative bg-gradient-to-br from-marian to-marian-dark p-5 text-white">
             <img src="/brand/rosary-logo-160.webp" alt="" aria-hidden="true" className="float-soft absolute -right-3 -top-3 h-24 w-24 rounded-full bg-white/90 p-1 opacity-90 shadow-lg" />
-            <h2 className="flex items-center gap-2 font-serif text-xl font-semibold text-white"><Flower2 className="h-5 w-5" aria-hidden="true" />Pray the rosary</h2>
+            <h2 className="flex items-center gap-2 font-serif text-xl font-semibold text-white"><Crucifix className="h-5 w-5" aria-hidden="true" />Pray the rosary</h2>
             <p className="max-w-[70%] text-sm text-white/85">In English, Igbo, Yoruba and Hausa. Works offline.</p>
             <Link href="/rosary" className="btn mt-3 bg-white text-marian hover:bg-powder">Start praying <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
           </div>

@@ -1,12 +1,12 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Info, Pin, PinOff, CornerUpLeft, SmilePlus, Trash2, Copy, MoreHorizontal, Megaphone, ChevronDown, Download, X, ExternalLink, Users, Loader2 } from "lucide-react";
+import { ArrowLeft, Info, Pin, PinOff, CornerUpLeft, SmilePlus, Trash2, Copy, MoreHorizontal, Megaphone, ChevronDown, Download, X, ExternalLink, Users, Loader2, Pencil } from "lucide-react";
 import type { ChatMessage } from "@/lib/chat";
 import { dayLabel, sameDay, timeOf } from "@/lib/chat-time";
 import { prettySize } from "@/lib/chat-files";
 import { mediaUrl } from "@/lib/media-url";
-import { ChatComposer, fileIcon, type ReplyTarget } from "./ChatComposer";
+import { ChatComposer, fileIcon, type ReplyTarget, type EditTarget } from "./ChatComposer";
 
 const REACTIONS = ["🙏", "❤️", "👍", "😂", "🎉", "😮"];
 const POLL_MS = 4000;
@@ -15,6 +15,8 @@ type Init = { messages: ChatMessage[]; more: boolean; pinned: ChatMessage[]; ser
 type Props = {
   groupId: string; meId: string; isAdmin: boolean; canPost: boolean; disabledReason?: string | null;
   name: string; subtitle: string; avatar: React.ReactNode; init: Init; focusId?: string | null;
+  /** CHAT_MAX_FILE_MB, passed from the server so the browser enforces the same limit. */
+  maxFileMb: number;
 };
 
 
@@ -63,12 +65,13 @@ function Attachments({ m, onOpen }: { m: ChatMessage; onOpen: (src: string, name
   );
 }
 
-export function ChatRoom({ groupId, meId, isAdmin, canPost, disabledReason, name, subtitle, avatar, init, focusId }: Props) {
+export function ChatRoom({ groupId, meId, isAdmin, canPost, disabledReason, name, subtitle, avatar, init, focusId, maxFileMb }: Props) {
   const [msgs, setMsgs] = useState<ChatMessage[]>(init.messages);
   const [pinned, setPinned] = useState<ChatMessage[]>(init.pinned);
   const [more, setMore] = useState(init.more);
   const [loadingOld, setLoadingOld] = useState(false);
   const [reply, setReply] = useState<ReplyTarget | null>(null);
+  const [editing, setEditing] = useState<EditTarget | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   const [menuUp, setMenuUp] = useState(true);
   const openMenu = (id: string, el: HTMLElement) => {
@@ -180,6 +183,16 @@ export function ChatRoom({ groupId, meId, isAdmin, canPost, disabledReason, name
     merge([d.message]); setPinned(d.pinned);
     if (body.action === "pin") flash("Pinned for everyone.");
   }
+  async function saveEdit(html: string): Promise<boolean> {
+    if (!editing) return false;
+    try {
+      const r = await fetch(`/api/groups/${groupId}/messages/${editing.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "edit", body: html }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { flash(d.error ?? "Couldn’t save the change."); return false; }
+      merge([d.message]); setPinned(d.pinned); flash("Message edited.");
+      return true;
+    } catch { flash("You seem to be offline. The change wasn’t saved."); return false; }
+  }
   async function remove(m: ChatMessage) {
     setMenu(null);
     if (!window.confirm("Delete this message for everyone?")) return;
@@ -283,6 +296,7 @@ export function ChatRoom({ groupId, meId, isAdmin, canPost, disabledReason, name
                           {isAdmin && (m.pinned
                             ? <button type="button" role="menuitem" className="menu-item" onClick={() => act(m, { action: "unpin" })}><PinOff />Unpin</button>
                             : <button type="button" role="menuitem" className="menu-item" onClick={() => act(m, { action: "pin" })} data-testid="pin-msg"><Pin />Pin for everyone</button>)}
+                          {mine && m.html && canPost && <button type="button" role="menuitem" className="menu-item" onClick={() => { setReply(null); setEditing({ id: m.id, html: m.html }); setMenu(null); }} data-testid="edit-msg"><Pencil />Edit</button>}
                           {canDelete && <button type="button" role="menuitem" className="menu-item text-red-700" onClick={() => remove(m)}><Trash2 />Delete</button>}
                         </div>
                       )}
@@ -301,7 +315,8 @@ export function ChatRoom({ groupId, meId, isAdmin, canPost, disabledReason, name
       {toast && <div className="chat-toast fade-in" role="status">{toast}</div>}
       {dragging && <div className="chat-drop" aria-hidden="true"><span>Drop files to share them</span></div>}
 
-      <ChatComposer groupName={name} isAdmin={isAdmin} reply={reply} onCancelReply={() => setReply(null)} onSend={send} disabledReason={canPost ? null : (disabledReason ?? "You can read this group but not post in it.")} dropFiles={drop} />
+      <ChatComposer groupName={name} isAdmin={isAdmin} reply={reply} onCancelReply={() => setReply(null)} onSend={send} maxFileMb={maxFileMb}
+        editing={editing} onCancelEdit={() => setEditing(null)} onSaveEdit={saveEdit} disabledReason={canPost ? null : (disabledReason ?? "You can read this group but not post in it.")} dropFiles={drop} />
 
       {lightbox && (
         <div className="chat-lightbox fade-in" role="dialog" aria-modal="true" aria-label={lightbox.name} onClick={() => setLightbox(null)}>

@@ -9,3 +9,6 @@ media-backup
 *.dump
 test-results
 scripts/*.png
+scratch
+dump.rdb
+*.tsbuildinfo

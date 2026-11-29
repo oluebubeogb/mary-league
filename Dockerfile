@@ -21,6 +21,9 @@ COPY --from=build --chown=node:node /app/.next ./.next
 COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/src ./src
 COPY --from=build --chown=node:node /app/drizzle ./drizzle
+# Bundled Bible text and lectionary citations, imported by db:seed (skipped when unchanged).
+COPY --from=build --chown=node:node /app/data/bible/dra.json.gz ./data/bible/
+COPY --from=build --chown=node:node /app/data/lectionary/olm.json ./data/lectionary/
 COPY --from=build --chown=node:node /app/next.config.ts /app/tsconfig.json ./
 COPY --chown=node:node --chmod=755 docker/entrypoint.sh /entrypoint.sh
 USER node

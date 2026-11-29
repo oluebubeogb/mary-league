@@ -29,6 +29,8 @@ export async function runJob(name: JobName | string, data: Record<string, unknow
     case "email.digest": return (await import("@/lib/mail/activity")).sendDigests();
     case "chat.linkPreview": return (await import("@/lib/chat")).attachLinkPreview(data.messageId as string, data.url as string);
     case "chat.announce": return (await import("@/lib/mail/group")).sendGroupAnnouncement(data.messageId as string);
+    // Spelling suggestions for search: rebuilt nightly from public text (news, events, pages...).
+    case "search.refreshTerms": return (await import("@/seed/content")).refreshSearchTerms();
     default: throw new Error(`Unknown job ${name}`);
   }
 }

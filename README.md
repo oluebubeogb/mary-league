@@ -295,7 +295,7 @@ Email images live in `public/email/` (PNG/JPG, because many mail apps can't show
 
 ## Groups and chat
 
-**Groups** (`/groups`, in the main nav; an icon in compact mode):
+**Groups** (`/groups`; a chat icon on the first header line, next to Bible and Search, with an unread badge):
 - **Unit groups:** every unit has one, created automatically (migration `0005` backfills existing units; new units get theirs when they are created). Members are never stored: anyone approved in the unit *or any unit below it*, plus the admins of those units, is in the group, so joining or leaving a unit adds or removes her straight away. The unit's admins (and admins above) run it.
 - **Custom groups** (choir, executives, youth camp…): created by an admin of the unit they belong to, or of any unit above (`/groups/new`). The creator becomes a group admin. Group admins add members by username, make or remove other admins, approve or decline join requests, edit details, and archive the group (read-only). Unit admins above can always manage it and can delete it.
 - **Discover:** verified members can browse and search every group (name, unit, member count, description; the messages stay private). Search uses `ILIKE` plus `pg_trgm` similarity, so partial names and small typos match. Custom groups have **Ask to join** with an optional note; the group's admins get a notification, and she is notified when they approve or decline. Unit groups point to the unit to join instead.
@@ -314,6 +314,32 @@ API (used by the chat screen): `GET/POST /api/groups/<id>/messages` (`?since=` f
 
 **Demo content:** the seed now also creates three custom groups (National Executives, Owerri Province Choir, Umuahia Youth Camp 2026 with a pending join request) and conversations in those and in the National, Owerri Province and Umuahia Diocese groups: replies, reactions, pinned announcements, photos, a PDF programme and a CSV. Everything is tracked and removed by **Remove demo content**; nothing is emailed.
 
+## Bible, daily readings and search (round 8)
+
+**Bible** (`/bible`; a book icon on the first header line, next to Groups and Search, active on `/bible` and `/readings`):
+- All **73 books**: 46 Old Testament (including the deuterocanonical Tobit, Judith, 1–2 Maccabees, Wisdom, Sirach and Baruch, plus the Greek additions to **Esther** (10:4–16:24) and **Daniel** (3:24–90, 13, 14)) and 27 New Testament. Text: Douay-Rheims, Challoner revision (public domain). See `CREDITS.md`.
+- **Modern Catholic names and numbering** (NABRE style: Psalm 23 = "The Lord ruleth me", Sirach, 1 Chronicles…). Douay names work as aliases everywhere: `/bible/tobias/3` redirects to `/bible/tobit/3`, and "Ecclesiasticus 2", "4 Kings 5", "Apocalypse 21", "Ps 22 (Douay)" etc. parse in search. The Douay psalm number is shown on psalm pages.
+- **Reader** `/bible/<book>/<chapter>`: tap verse numbers to select one verse or a range, then **Copy** (text + reference + link), **Share** (the phone's share sheet, or copies the link) or **Bookmark** (signed in). Links like `?v=16-17` highlight and scroll to verses. **Bookmarks** at `/bible/bookmarks`.
+- Data: `data/bible/dra.json.gz` (built by `npm run bible:build`), loaded into `bible_translations` / `bible_books` / `bible_verses` by `npm run db:seed` (or `npm run content:import`). Import is idempotent (by checksum); a new translation can sit beside it (`translation` column).
+
+**Daily readings** (`/readings`, `/readings/YYYY-MM-DD`, a card on `/bible`):
+- The **liturgical calendar is calculated** (seasons, Sundays, solemnities, feasts, memorials, transfers, cycles A/B/C and I/II). `LITURGY_CALENDAR=nigeria` (default: Epiphany, Ascension and Corpus Christi on Sundays; Bl. Tansi on 20 January) or `general`.
+- For each day: the first reading, the psalm, the second reading (Sundays and solemnities) and the gospel, with **exact verse ranges** and the **full Douay-Rheims text inline**; alternatives (e.g. "or" readings, the Easter Vigil) fold out. Notes explain where the Douay differs (Tobit, Sirach, the Greek parts of Esther, partial verses such as "16b").
+- A small optional **Compare with USCCB** link (opens bible.usccb.org; no USCCB text is copied).
+- Citations: `data/lectionary/olm.json` (built by `npm run lectionary:build` from the ambo calendars and the Liturgical Calendar API files). **Complete for 2026 and 2027.** Other years use the citations by celebration, which cover most days but not Year C Sundays and some weekday memorials; such days say so and offer the compare link. Drop a newer `united-states-YYYY.json` from ambo into `data/lectionary/source/` and rebuild to extend.
+- **Licensed lectionary later:** put licensed reading HTML in `lectionary_texts` (per day + reading); it replaces the Douay-Rheims text for that reading automatically, with its own attribution.
+
+**Search** (`/search`, the magnifier in the header):
+- Postgres full-text search (`websearch_to_tsquery`, so "quoted phrases", `or` and `-word` work) over news, events, pages, places, interests, albums, groups, prayer requests, group messages, drafts, people and the Bible, plus trigram matching on names and titles.
+- **Typo tolerance:** words are checked against a word list built only from public text (`search_terms`, refreshed by the worker nightly at 03:30 and after imports), so a suggestion can never reveal a private word. With no results the corrected query is used automatically ("Showing results for *merciful*"); with a few results a "Did you mean" link is offered only if it finds more.
+- **Permissions:** everyone sees public content; prayer requests need sign-in unless the prayer wall is public; group messages only in groups she belongs to; drafts only where she can edit; people only for admins, within their units.
+- Bible references ("John 3:16", "1 Cor 13:4-7", "Tobias 12") show a **Go to passage** card.
+- **Optional AI answer:** when AI is set up (`REPLICATE_API_TOKEN`, AI enabled in Admin → Settings) signed-in members can press **Ask AI** for a short answer written only from the results they can already see, with links. Model: Admin → Settings → "Search answers" (default `meta/meta-llama-3-70b-instruct`). Limit: 10 per 5 minutes.
+
+**Chat (round 7 gaps fixed):** an **Edit** item in the message menu for your own messages (the composer switches to "Editing your message"; Enter or ✓ saves, Esc cancels; the message shows "edited"); the browser now refuses files over `CHAT_MAX_FILE_MB` before uploading (the attach button shows the limit), matching the server.
+
+Tests: `tests/round8.test.ts` (73 books and aliases, Greek additions, versification anchors, reference parser, calendar against ambo for 2026–27, every 2026–27 day has full text, search permissions and suggestions) and `node scripts/e2e-round8.mjs http://localhost:3100` (start the app with e.g. `CHAT_MAX_FILE_MB=8` and run the script with the same value). `node scripts/screens-round8.mjs` takes the screenshots.
+
 ## Project layout
 
 ```
@@ -326,8 +352,24 @@ src/seed              units.json (provinces/dioceses), rosary texts, seed script
 public/seed           demo photos (WebP) and CREDITS.md
 src/app/groups        groups list, chat, group info, new group (src/components/groups for the chat UI)
 src/app/api/groups    chat API (messages, reactions, pins, read state)
+src/app/bible, src/app/readings, src/app/search   Bible reader, daily readings, site search
+src/lib/bible, src/lib/liturgy, src/lib/search*.ts   references, calendar, readings, search
+data/bible, data/lectionary   bundled Bible text and lectionary citations (+ sources and licences)
 tests                 vitest unit + integration tests
 ```
+
+## Upgrading an existing install (round 8, 29 November 2026)
+
+```bash
+npm ci               # no new packages this round
+npm run db:migrate   # drizzle/0006_bible_lectionary_search.sql (needs pg_trgm and fuzzystrmatch)
+npm run db:seed      # imports the Bible (73 books) and the lectionary; safe to re-run (skips if unchanged)
+# optional env: LITURGY_CALENDAR=nigeria|general (default nigeria); CHAT_MAX_FILE_MB (now also enforced in the browser)
+# Docker: rebuild the image (it now copies data/bible/dra.json.gz and data/lectionary/olm.json)
+# restart the app AND the worker (new nightly job: search.refreshTerms at 03:30)
+```
+
+Migration `0006` adds `bible_translations`, `bible_books`, `bible_verses`, `bible_bookmarks`, `lectionary_sources`, `lectionary_days`, `lectionary_texts`, generated `search_tsv` columns with GIN indexes on the searchable tables, trigram indexes, the `fuzzystrmatch` extension (trusted; on a managed Postgres that refuses, run `CREATE EXTENSION fuzzystrmatch;` as an admin first) and the `search_terms` materialized view. The import adds about 35,000 rows and takes a few seconds; `npm run content:import -- --force` re-imports. `credits` is now a reserved unit address. The AI search answer is optional and uses the existing Replicate setup.
 
 ## Upgrading an existing install (round 7, 29 November 2026)
 

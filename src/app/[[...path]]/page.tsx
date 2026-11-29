@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Flower2, Heart } from "lucide-react";
+import { Heart } from "lucide-react";
+import { Crucifix } from "@/components/icons/Crucifix";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { resolvePath } from "@/lib/units";
@@ -72,10 +73,10 @@ export default async function UnitPage({ params, searchParams }: Props) {
         subtitle={isHome ? (national ? settings.heroSubtitle : r.unit.tagline) : null}
         compact={!isHome} extraCrumbs={section ? [{ label: SECTION_LABEL[section] ?? section }] : undefined}>
         {isHome && national ? (<>
-          <Link href="/rosary" className="btn-primary shadow-lg"><Flower2 className="h-4 w-4" aria-hidden="true" />Pray the rosary</Link>
+          <Link href="/rosary" className="btn-primary shadow-lg"><Crucifix className="h-4 w-4" aria-hidden="true" />Pray the rosary</Link>
           {!viewer && <Link href="/signup" className="btn bg-white text-marian shadow-lg hover:bg-mist"><Heart className="h-4 w-4" aria-hidden="true" />Join the Mary League</Link>}
         </>) : isHome ? (
-          <Link href={`${r.url}/rosary`} className="btn bg-white text-marian shadow-lg hover:bg-mist"><Flower2 className="h-4 w-4" aria-hidden="true" />Pray the rosary with us</Link>
+          <Link href={`${r.url}/rosary`} className="btn bg-white text-marian shadow-lg hover:bg-mist"><Crucifix className="h-4 w-4" aria-hidden="true" />Pray the rosary with us</Link>
         ) : null}
       </UnitHero>
       {body}

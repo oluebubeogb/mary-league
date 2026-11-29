@@ -43,6 +43,13 @@
       "when": 1795905748184,
       "tag": "0005_groups_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795909465028,
+      "tag": "0006_bible_lectionary_search",
+      "breakpoints": true
     }
   ]
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LogIn, UserRoundPlus } from "lucide-react";
 import { UnitFilter } from "./nav/UnitFilter";
 import { SiteNav } from "./nav/SiteNav";
+import { HeaderTools } from "./nav/HeaderTools";
 import { UserMenu } from "./UserMenu";
 
 /** Site logo: the blue-and-white rosary. */
@@ -17,10 +18,10 @@ export function Logo({ size = 40, className = "" }: { size?: number; className?:
 export interface HeaderViewer { name: string; username: string; avatar: string | null; admin: boolean; status: string }
 
 /**
- * Line 1: logo and name, the unit filter, then her avatar menu.
- * Line 2: the one navigation, following the unit in view.
+ * Line 1: logo and name, the unit filter, then Bible, Groups, Search and the avatar menu.
+ * Line 2: the one navigation, following the unit in view (Rosary uses a crucifix).
  */
-export function Header({ siteName, viewer, unread }: { siteName: string; viewer: HeaderViewer | null; unread: number }) {
+export function Header({ siteName, viewer, unread, groupUnread = 0 }: { siteName: string; viewer: HeaderViewer | null; unread: number; groupUnread?: number }) {
   return (
     <header className="site-header sticky top-0 z-40 border-b border-sky/40 bg-white/90 backdrop-blur-md">
       <div className="container-page flex h-16 items-center gap-2 sm:gap-3">
@@ -30,8 +31,9 @@ export function Header({ siteName, viewer, unread }: { siteName: string; viewer:
         </Link>
         <span className="hidden h-7 w-px bg-sky/50 sm:block" aria-hidden="true" />
         <UnitFilter />
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
           <span id="offline-badge" hidden className="chip-warn">Offline</span>
+          <HeaderTools groupUnread={viewer ? groupUnread : 0} />
           {viewer ? (
             <UserMenu viewer={viewer} unread={unread} />
           ) : (

@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
-import { Bold, Italic, Strikethrough, List, ListOrdered, Quote, Code, Link2, Paperclip, SendHorizontal, Megaphone, Type, X, CornerUpLeft, FileText, FileSpreadsheet, Table2, Image as ImageIcon } from "lucide-react";
-import { ACCEPT, MAX_FILE_MB, MAX_FILES, prettySize } from "@/lib/chat-files";
+import { Bold, Italic, Strikethrough, List, ListOrdered, Quote, Code, Link2, Paperclip, SendHorizontal, Megaphone, Type, X, CornerUpLeft, FileText, FileSpreadsheet, Table2, Image as ImageIcon, Pencil, Check } from "lucide-react";
+import { ACCEPT, MAX_FILES, prettySize } from "@/lib/chat-files";
 
 export type ReplyTarget = { id: string; authorName: string; text: string };
+export type EditTarget = { id: string; html: string };
 type Pending = { id: string; file: File; url: string | null };
 
 const OK_EXT = /\.(jpe?g|png|webp|gif|pdf|docx|xlsx|csv)$/i;
@@ -44,10 +45,14 @@ function Tools({ editor }: { editor: Editor }) {
   );
 }
 
-export function ChatComposer({ groupName, isAdmin, reply, onCancelReply, onSend, disabledReason, dropFiles }: {
+export function ChatComposer({ groupName, isAdmin, reply, onCancelReply, onSend, disabledReason, dropFiles, maxFileMb, editing, onCancelEdit, onSaveEdit }: {
   groupName: string; isAdmin: boolean; reply: ReplyTarget | null; onCancelReply: () => void;
   onSend: (o: { html: string; files: File[]; announcement: boolean }) => Promise<boolean>;
   disabledReason?: string | null; dropFiles?: File[] | null;
+  /** Per-file limit from the server (CHAT_MAX_FILE_MB), so the browser checks the same number. */
+  maxFileMb: number;
+  /** Editing one of her own messages: the editor holds its text and Send saves the change. */
+  editing?: EditTarget | null; onCancelEdit?: () => void; onSaveEdit?: (html: string) => Promise<boolean>;
 }) {
   const [files, setFiles] = useState<Pending[]>([]);
   const [announce, setAnnounce] = useState(false);
@@ -57,6 +62,7 @@ export function ChatComposer({ groupName, isAdmin, reply, onCancelReply, onSend,
   const [empty, setEmpty] = useState(true);
   const input = useRef<HTMLInputElement>(null);
   const sendRef = useRef<() => void>(() => {});
+  const cancelEditRef = useRef<(() => void) | null>(null);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -67,6 +73,7 @@ export function ChatComposer({ groupName, isAdmin, reply, onCancelReply, onSend,
     editorProps: {
       attributes: { class: "chat-input", role: "textbox", "aria-multiline": "true", "aria-label": "Message", "data-testid": "chat-input" },
       handleKeyDown: (_v, e) => {
+        if (e.key === "Escape" && cancelEditRef.current) { cancelEditRef.current(); return true; }
         const coarse = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
         if (e.key === "Enter" && !e.shiftKey && !coarse && !e.isComposing) {
           // Inside a list, Enter makes a new item.
@@ -86,6 +93,17 @@ export function ChatComposer({ groupName, isAdmin, reply, onCancelReply, onSend,
   const editorRef = useRef<Editor | null>(null);
   useEffect(() => { editorRef.current = editor; }, [editor]);
   useEffect(() => { if (reply) editor?.commands.focus(); }, [reply, editor]);
+  // Start / stop editing: load the message into the editor, and put back an empty editor afterwards.
+  const editingId = editing?.id ?? null;
+  useEffect(() => {
+    if (!editor) return;
+    // Both emit an update, so onUpdate keeps `empty` in step.
+    if (editingId) { editor.commands.setContent(editing!.html, { emitUpdate: true }); editor.commands.focus("end"); }
+    else editor.commands.clearContent(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingId, editor]);
+  // Only new drops should add files (addFiles changes every render).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (dropFiles?.length) addFiles(dropFiles); }, [dropFiles]);
   useEffect(() => () => files.forEach((f) => f.url && URL.revokeObjectURL(f.url)), [files]);
   // Placeholder text depends on the announcement switch.
@@ -98,7 +116,7 @@ export function ChatComposer({ groupName, isAdmin, reply, onCancelReply, onSend,
       for (const f of list) {
         if (next.length >= MAX_FILES) { setErr(`Up to ${MAX_FILES} files at a time.`); break; }
         if (!OK_EXT.test(f.name) && !/^image\/(jpeg|png|webp|gif)$/.test(f.type)) { setErr(`${f.name}: only photos, PDF, Word (.docx), Excel (.xlsx) and CSV.`); continue; }
-        if (f.size > MAX_FILE_MB * 1024 * 1024) { setErr(`${f.name} is larger than ${MAX_FILE_MB} MB.`); continue; }
+        if (f.size > maxFileMb * 1024 * 1024) { setErr(`${f.name} is larger than ${maxFileMb} MB.`); continue; }
         next.push({ id: crypto.randomUUID(), file: f, url: f.type.startsWith("image/") ? URL.createObjectURL(f) : null });
       }
       return next;
@@ -108,20 +126,35 @@ export function ChatComposer({ groupName, isAdmin, reply, onCancelReply, onSend,
   async function send() {
     if (!editor || busy) return;
     const html = editor.isEmpty ? "" : editor.getHTML();
+    if (editing && onSaveEdit) {
+      if (!html) { setErr("A message can’t be empty. Delete it instead."); return; }
+      setBusy(true); setErr(null);
+      const ok = await onSaveEdit(html);
+      setBusy(false);
+      if (ok) onCancelEdit?.();
+      return;
+    }
     if (!html && !files.length) return;
     setBusy(true); setErr(null);
     const ok = await onSend({ html, files: files.map((f) => f.file), announcement: announce });
     setBusy(false);
     if (ok) { editor.commands.clearContent(true); setFiles([]); setAnnounce(false); setEmpty(true); editor.commands.focus(); }
   }
-  useEffect(() => { sendRef.current = () => void send(); });
+  useEffect(() => { sendRef.current = () => void send(); cancelEditRef.current = editing ? onCancelEdit ?? null : null; });
 
   if (disabledReason) return <div className="chat-composer"><p className="chat-disabled">{disabledReason}</p></div>;
   const canSend = (!empty || files.length > 0) && !busy;
 
   return (
     <div className={`chat-composer ${announce ? "is-announce" : ""}`}>
-      {reply && (
+      {editing && (
+        <div className="chat-reply-bar fade-in" data-testid="edit-bar">
+          <Pencil className="h-4 w-4 shrink-0 text-marian" aria-hidden="true" />
+          <div className="min-w-0 flex-1"><span className="block text-xs font-bold text-marian">Editing your message</span><span className="block truncate text-sm text-navy/70">Change the text, then save. Esc cancels.</span></div>
+          <button type="button" className="chat-tool" onClick={onCancelEdit} aria-label="Cancel editing"><X /></button>
+        </div>
+      )}
+      {reply && !editing && (
         <div className="chat-reply-bar fade-in">
           <CornerUpLeft className="h-4 w-4 shrink-0 text-marian" aria-hidden="true" />
           <div className="min-w-0 flex-1"><span className="block text-xs font-bold text-marian">Replying to {reply.authorName}</span><span className="block truncate text-sm text-navy/70">{reply.text}</span></div>
@@ -145,12 +178,12 @@ export function ChatComposer({ groupName, isAdmin, reply, onCancelReply, onSend,
       {tools && editor && <Tools editor={editor} />}
       {err && <p role="alert" className="px-3 pb-1 text-sm text-red-700">{err}</p>}
       <div className="chat-row">
-        <button type="button" className="chat-icon-btn" onClick={() => input.current?.click()} aria-label="Attach files" title="Attach photos or files"><Paperclip /></button>
+        {!editing && <button type="button" className="chat-icon-btn" onClick={() => input.current?.click()} aria-label="Attach files" title={`Attach photos or files (up to ${maxFileMb} MB each)`}><Paperclip /></button>}
         <input ref={input} type="file" multiple accept={ACCEPT} className="sr-only" data-testid="chat-file" tabIndex={-1} onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = ""; }} />
         <button type="button" className={`chat-icon-btn ${tools ? "on" : ""}`} onClick={() => setTools((t) => !t)} aria-pressed={tools} aria-label="Formatting" title="Formatting"><Type /></button>
-        {isAdmin && <button type="button" className={`chat-icon-btn announce ${announce ? "on" : ""}`} onClick={() => setAnnounce((a) => !a)} aria-pressed={announce} aria-label="Post as announcement" title="Post as announcement" data-testid="announce-toggle"><Megaphone /></button>}
+        {isAdmin && !editing && <button type="button" className={`chat-icon-btn announce ${announce ? "on" : ""}`} onClick={() => setAnnounce((a) => !a)} aria-pressed={announce} aria-label="Post as announcement" title="Post as announcement" data-testid="announce-toggle"><Megaphone /></button>}
         <div className="chat-editor">{editor ? <EditorContent editor={editor} /> : <div className="chat-input text-navy/40">Message {groupName}</div>}</div>
-        <button type="button" className="chat-send" onClick={() => void send()} disabled={!canSend} aria-busy={busy} aria-label={announce ? "Post announcement" : "Send"} data-testid="chat-send"><SendHorizontal /></button>
+        <button type="button" className="chat-send" onClick={() => void send()} disabled={!canSend} aria-busy={busy} aria-label={editing ? "Save changes" : announce ? "Post announcement" : "Send"} data-testid="chat-send">{editing ? <Check /> : <SendHorizontal />}</button>
       </div>
     </div>
   );

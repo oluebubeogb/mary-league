@@ -18,6 +18,7 @@ await q.upsertJobScheduler("escalate-hourly", { every: 60 * 60 * 1000 }, { name:
 await q.upsertJobScheduler("email-reminders-hourly", { pattern: "5 * * * *" }, { name: "email.reminders", data: {} });
 // Daily digest at 18:00 Lagos time (UTC+1, no DST).
 await q.upsertJobScheduler("email-digest-daily", { pattern: process.env.DIGEST_CRON || "0 18 * * *", tz: "Africa/Lagos" }, { name: "email.digest", data: {} });
+await q.upsertJobScheduler("search-terms-nightly", { pattern: "30 3 * * *", tz: "Africa/Lagos" }, { name: "search.refreshTerms", data: {} });
 console.log("[worker] ready");
 
 const stop = async () => { await worker.close(); await connection.quit(); process.exit(0); };

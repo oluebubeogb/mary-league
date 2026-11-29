@@ -83,7 +83,7 @@ try {
   [unitGroup] = await sql`select id from groups where unit_id = ${parish.id} and kind = 'unit'`;
   check("exactly one unit group exists for the new unit", !!unitGroup);
   check("ancestor unit groups (diocese) are listed too", await A.p.locator('a.group-row-link[aria-label^="Diocese of Umuahia"]').count() === 1);
-  check("Groups entry in the nav is active on /groups", await A.p.locator('.nav-row a[href="/groups"].nav-link-on, .nav-row a[href="/groups"][aria-current=page]').count() >= 1);
+  check("Groups icon in the header is active on /groups", await A.p.locator("[data-testid=header-groups][aria-current=page]").count() === 1);
 
   // ---------- 2. Chat: send rich text + files ----------
   await A.p.goto(`${BASE}/groups/${unitGroup.id}`);

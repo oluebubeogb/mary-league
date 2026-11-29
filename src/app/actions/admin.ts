@@ -38,7 +38,7 @@ export async function saveSettingsAction(_: ActionState, fd: FormData): Promise<
       if (Number.isFinite(cps) && cps > 0) await setSetting("aiCostPerSecondUsd", cps, v.id);
       const tts: Record<string, string> = {};
       for (const l of await getLanguages(true)) if (fd.has(`tts_${l.code}`)) tts[l.code] = str(fd, `tts_${l.code}`);
-      await setSetting("models", { moderation: str(fd, "modelModeration"), translate: str(fd, "modelTranslate"), altText: str(fd, "modelAltText"), tts }, v.id);
+      await setSetting("models", { moderation: str(fd, "modelModeration"), translate: str(fd, "modelTranslate"), altText: str(fd, "modelAltText"), search: str(fd, "modelSearch"), tts }, v.id);
     }
     await audit(v.id, "settings.update", { before: { siteName: before.siteName, tagline: before.tagline } });
     refresh();

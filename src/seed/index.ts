@@ -4,6 +4,7 @@ import { and, eq, count } from "drizzle-orm";
 import unitsJson from "./units.json";
 import { seedRows } from "./rosary-texts";
 import { promoteIfListed, superAdminUsernames } from "@/lib/auth";
+import { importContent } from "./content";
 
 async function upsertUnit(v: { level: "national" | "province" | "diocese"; name: string; shortName?: string; slug: string; parentId: string | null; parentPath: string; sortOrder: number; patron?: string }) {
   const where = v.parentId ? and(eq(schema.units.parentId, v.parentId), eq(schema.units.slug, v.slug)) : eq(schema.units.level, "national");
@@ -99,6 +100,9 @@ export async function seed() {
     if (existing) await promoteIfListed(existing);
   }
   console.log(`[seed] national + ${pi} provinces + ${nd} dioceses ready`);
+
+  // Bible text and lectionary citations bundled in data/ (skipped when unchanged).
+  await importContent();
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
