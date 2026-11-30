@@ -76,7 +76,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </nav>
           </div>
         </footer>
-        <BottomNav signedIn={!!viewer} />
+        <BottomNav />
         </NavProvider>
         <PwaRegister />
       </body>

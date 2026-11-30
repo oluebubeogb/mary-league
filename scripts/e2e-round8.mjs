@@ -75,14 +75,13 @@ try {
     const m = await anon(mobile);
     await m.p.goto(`${BASE}/`);
     await m.p.waitForTimeout(400);
-    const navEl = m.p.locator("nav[aria-label=Main]");
-    check("nav compact on a phone", (await navEl.getAttribute("data-compact")) === "1");
+    check("line 2 is hidden on a phone", await m.p.locator("nav[aria-label=Main]").isHidden());
     check("header tools visible on a phone", await m.p.locator("[data-testid=header-bible]").isVisible() && await m.p.locator("[data-testid=header-groups]").isVisible() && await m.p.locator("[data-testid=header-search]").isVisible());
     await m.p.goto(`${BASE}/rosary`);
     await m.p.waitForTimeout(400);
-    const rosary = m.p.locator("nav[aria-label=Main] a[data-tip=Rosary]");
-    check("compact nav: Rosary is current, with crucifix and tooltip", (await rosary.getAttribute("aria-current")) === "page" && await rosary.isVisible());
-    check("phone tab bar: Rosary tab is current", (await m.p.locator("nav[aria-label=Quick] a[aria-current=page]").innerText()).includes("Rosary"));
+    const rosary = m.p.locator("nav[aria-label=Quick] a[aria-label=Rosary]");
+    check("phone tab bar: Rosary tab is current, with crucifix", (await rosary.getAttribute("aria-current")) === "page" && await rosary.isVisible() && await rosary.locator("svg").count() >= 1);
+    check("phone tab bar: Rosary tab is current", (await m.p.locator("nav[aria-label=Quick] a[aria-current=page] .tab-label").innerText()).includes("Rosary"));
     await m.c.close();
   }
 

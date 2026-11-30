@@ -15,6 +15,7 @@ const results = [];
 const check = (name, ok, extra = "") => { results.push({ name, ok: !!ok }); console.log(`${ok ? "PASS" : "FAIL"} ${name}${extra ? " " + extra : ""}`); };
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL ?? "chrome", headless: true });
 const desk = () => browser.newContext({ viewport: { width: 1280, height: 900 } });
+const phone = () => browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const shot = async (page, name, full = false) => { await page.waitForTimeout(600); await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: full }); };
 const PARISH = "/aba-diocese/aba-central-deanery/st-michael-parish";
 
@@ -44,7 +45,26 @@ async function ensureTestAdmins() {
   await sql.end();
 }
 
-const navHref = (page, label) => page.locator(`nav[aria-label=Main] a:has-text("${label}")`).first().getAttribute("href");
+async function openMore(page) {
+  const panel = page.locator("[data-testid=more-panel]");
+  if (await panel.isVisible().catch(() => false)) return;
+  await page.locator("[data-testid=more-btn]").locator("visible=true").click();
+  await page.waitForSelector("[data-testid=more-panel]");
+}
+async function closeMore(page) {
+  if (await page.locator("[data-testid=more-panel]").isVisible().catch(() => false)) {
+    await page.keyboard.press("Escape");
+    await page.locator("[data-testid=more-panel]").waitFor({ state: "hidden" }).catch(() => {});
+  }
+}
+async function navHref(page, label) {
+  const direct = page.locator(`nav[aria-label=Main] a.nav-link:has-text("${label}")`);
+  if (await direct.count()) return direct.first().getAttribute("href");
+  await openMore(page);
+  const href = await page.locator(`[data-testid=more-panel] a:has-text("${label}")`).getAttribute("href");
+  await closeMore(page);
+  return href;
+}
 const api = async (page, path) => (await page.request.get(BASE + path)).json();
 
 // ---------- 1. Header filter: search, drill-down, back, scope ----------
@@ -67,6 +87,7 @@ const api = async (page, path) => (await page.request.get(BASE + path)).json();
   await page.waitForFunction(() => document.querySelector(".filter-btn")?.getAttribute("aria-label")?.includes("Aba"));
   check("filter button names the unit for assistive tech", (await page.getAttribute(".filter-btn", "aria-label") ?? "").includes("Aba"));
   check("non-default unit shows a subtle dot", await page.locator(".filter-btn .filter-dot").count() === 1);
+  check("line 2 has More, not Gallery as a tab", await page.locator("nav[aria-label=Main] [data-testid=more-btn]").isVisible() && await page.locator("nav[aria-label=Main] a.nav-link:has-text('Gallery')").count() === 0);
   check("nav Gallery follows the unit", (await navHref(page, "Gallery")) === "/aba-diocese/gallery", await navHref(page, "Gallery"));
   check("nav Rosary follows the unit", (await navHref(page, "Rosary")) === "/aba-diocese/rosary");
   await Promise.all([page.waitForURL(`${BASE}/aba-diocese/events`), page.click("nav[aria-label=Main] a:has-text('Events')")]);
@@ -107,13 +128,61 @@ const api = async (page, path) => (await page.request.get(BASE + path)).json();
   await c.close();
 }
 
+// ---------- 1b. Plain members never see Manage (line 2, More, or the avatar menu) ----------
+{
+  const c = await desk(); const page = await c.newPage();
+  await login(page, "ngozi", "demo-password-123");
+  await page.goto(`${BASE}${PARISH}`);
+  check("plain member: Manage is not on line 2", await page.locator("[data-testid=nav-manage]").count() === 0);
+  await openMore(page);
+  check("plain member: desktop More has no Manage", await page.locator("[data-testid=more-manage]").count() === 0);
+  check("plain member: desktop More has no Manage divider", await page.locator("[data-testid=more-manage-divider]").count() === 0);
+  await closeMore(page);
+  await page.locator("button[aria-haspopup=menu][aria-label^='Open your menu']").click();
+  await page.waitForSelector("[role=menu][data-open=true]");
+  check("plain member: avatar menu has no Manage", await page.locator("[data-testid=menu-manage]").count() === 0);
+  await c.close();
+}
+
+// ---------- 1c. Phone tab bar: line 2 hidden; More sheet has leftover items; Manage only for admins ----------
+{
+  const c = await phone(); const page = await c.newPage();
+  await login(page, "ngozi", "demo-password-123");
+  await page.goto(`${BASE}${PARISH}`);
+  check("line 2 is hidden on a phone", await page.locator("nav[aria-label=Main]").isHidden());
+  check("phone tab bar is Home, Rosary, Prayers, Events, More", await page.evaluate(() => {
+    const labels = [...document.querySelectorAll("nav[aria-label=Quick] .tab-label")].map((e) => e.textContent.trim());
+    return labels.join() === "Home,Rosary,Prayers,Events,More";
+  }));
+  await openMore(page);
+  check("plain member: phone More has News and Gallery, not Prayers", await page.locator("[data-testid=more-news]").isVisible() && await page.locator("[data-testid=more-gallery]").isVisible() && await page.locator("[data-testid=more-prayers]").count() === 0);
+  check("plain member: phone More has no Manage", await page.locator("[data-testid=more-manage]").count() === 0);
+  check("plain member: phone More has no Manage divider", await page.locator("[data-testid=more-manage-divider]").count() === 0);
+  const newsHref = await page.locator("[data-testid=more-news]").getAttribute("href");
+  check("phone More News follows the unit", newsHref === `${PARISH}/news`, newsHref);
+  await closeMore(page);
+  await c.close();
+}
+{
+  const c = await phone(); const page = await c.newPage();
+  await login(page, "ada.mlg", "demo-password-123");
+  await page.goto(`${BASE}${PARISH}`);
+  await openMore(page);
+  check("unit admin: phone More shows Manage after a divider", await page.locator("[data-testid=more-manage]").isVisible() && await page.locator("[data-testid=more-manage-divider]").count() === 1);
+  await c.close();
+}
+
 // ---------- 2. Higher admin (Ada, diocese) acts on a parish that has its own admin (Chioma) ----------
 let albumTitle = `Parish picnic ${stamp}`;
 {
   const c = await desk(); const page = await c.newPage();
   await login(page, "ada.mlg", "demo-password-123");
   await page.goto(`${BASE}${PARISH}`);
-  check("Manage is not on header line 2", await page.locator("nav[aria-label=Main] a:has-text('Manage')").count() === 0);
+  check("Manage is a line-2 item for a unit admin", await page.locator("nav[aria-label=Main] [data-testid=nav-manage]").isVisible());
+  await openMore(page);
+  check("desktop More has Gallery and Prayers, not Manage", await page.locator("[data-testid=more-gallery]").isVisible() && await page.locator("[data-testid=more-prayers]").isVisible() && await page.locator("[data-testid=more-manage]").count() === 0);
+  check("desktop More has no Manage divider", await page.locator("[data-testid=more-manage-divider]").count() === 0);
+  await closeMore(page);
   await page.locator("button[aria-haspopup=menu][aria-label^='Open your menu']").click();
   await page.waitForSelector("[role=menu][data-open=true]");
   check("Manage shows in the avatar menu for higher admin", await page.locator("[data-testid=menu-manage]").isVisible());
