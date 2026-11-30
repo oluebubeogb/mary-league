@@ -151,8 +151,15 @@ const api = async (page, path) => (await page.request.get(BASE + path)).json();
   await page.goto(`${BASE}${PARISH}`);
   check("line 2 is hidden on a phone", await page.locator("nav[aria-label=Main]").isHidden());
   check("phone tab bar is Home, Rosary, Prayers, Events, More", await page.evaluate(() => {
-    const labels = [...document.querySelectorAll("nav[aria-label=Quick] .tab-label")].map((e) => e.textContent.trim());
+    const labels = [...document.querySelectorAll("nav[aria-label=Quick] a, nav[aria-label=Quick] button")].map((e) => e.textContent.trim());
     return labels.join() === "Home,Rosary,Prayers,Events,More";
+  }));
+  check("phone tab labels are always visible", await page.evaluate(() => {
+    const labels = [...document.querySelectorAll("nav[aria-label=Quick] a, nav[aria-label=Quick] button")];
+    return labels.length === 5 && labels.every((e) => {
+      const r = e.getBoundingClientRect();
+      return e.textContent.trim().length > 0 && r.width > 0 && getComputedStyle(e).opacity !== "0";
+    });
   }));
   await openMore(page);
   check("plain member: phone More has News and Gallery, not Prayers", await page.locator("[data-testid=more-news]").isVisible() && await page.locator("[data-testid=more-gallery]").isVisible() && await page.locator("[data-testid=more-prayers]").count() === 0);

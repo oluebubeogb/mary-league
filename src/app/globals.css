@@ -537,20 +537,6 @@ main > * { animation: fade-in .35s ease both; }
 .select-option.is-on { color: var(--color-marian); }
 .select-option.is-on.is-hi { background: rgb(47 98 176 / .1); }
 
-  /* Phone tab bar: icons only; the page in view keeps its label. Hidden from md up (line 2 takes over). */
-  .tab-bar { position: fixed; inset: auto 0 0 0; z-index: 50; border-top: 1px solid rgb(169 200 232 / .5); background: rgb(255 255 255 / .95); padding-bottom: env(safe-area-inset-bottom); backdrop-filter: blur(12px); }
-  .tab-row { display: flex; align-items: center; gap: .15rem; margin: 0; padding: .35rem .4rem; list-style: none; }
-  .tab-row > li { display: flex; flex: 1 1 0; min-width: 0; justify-content: center; }
-  .tab-row > li:has(.tab-link-on) { flex: 0 0 auto; }
-  .tab-more { display: flex; width: 100%; justify-content: center; }
-  .tab-link { display: inline-flex; align-items: center; justify-content: center; gap: 0; width: 100%; margin: 0; border: 0; border-radius: 9999px; padding: .5rem .3rem; background: none; font-family: inherit; font-size: 12px; font-weight: 700; color: rgb(27 42 65 / .55); text-decoration: none; cursor: pointer; transition: background-color .3s ease, color .3s ease, padding .35s cubic-bezier(.22,1,.36,1), box-shadow .3s ease, transform .2s ease; }
-  .tab-link:active { transform: scale(.96); }
-  .tab-icon { display: inline-flex; }
-  .tab-icon svg { width: 1.35rem; height: 1.35rem; }
-  .tab-label { display: inline-block; max-width: 0; margin: 0; overflow: hidden; white-space: nowrap; opacity: 0; vertical-align: bottom; transition: max-width .4s cubic-bezier(.22,1,.36,1), opacity .25s ease, margin .4s cubic-bezier(.22,1,.36,1); }
-  .tab-link-on { width: auto; padding: .5rem .85rem; color: #fff; background: var(--color-marian); box-shadow: 0 4px 12px rgb(47 98 176 / .28); }
-  .tab-link-on .tab-label { max-width: 6rem; margin-left: .4rem; opacity: 1; }
-  .tab-link-on .tab-icon svg { animation: pop .45s cubic-bezier(.22,1,.36,1); }
   .more-sheet-backdrop { position: fixed; inset: 0 0 calc(4.15rem + env(safe-area-inset-bottom)) 0; z-index: 60; background: rgb(27 42 65 / .38); animation: fade-in .2s ease both; }
   .more-sheet { position: fixed; left: .75rem; right: .75rem; bottom: calc(4.15rem + env(safe-area-inset-bottom)); z-index: 61; max-height: min(70dvh, 28rem); overflow: auto; padding: .4rem .4rem .7rem; animation: fade-up .32s cubic-bezier(.22,1,.36,1) both; }
   .more-sheet-handle { width: 2.4rem; height: .28rem; margin: .15rem auto .55rem; border-radius: 9999px; background: rgb(169 200 232 / .9); }

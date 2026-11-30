@@ -145,7 +145,7 @@ export function MoreMenu({ current, sameUnit, variant }: { current: string; same
       ref={btn}
       type="button"
       className={sheet
-        ? `tab-link ${active || open ? "tab-link-on" : ""}`
+        ? `flex w-full cursor-pointer flex-col items-center gap-0.5 border-0 bg-transparent py-2 text-[11px] font-semibold no-underline transition-colors [font-family:inherit] ${active || open ? "text-marian" : "text-navy/60"}`
         : `nav-link shrink-0 text-sm ${active || open ? "nav-link-on" : ""}`}
       aria-haspopup="menu"
       aria-expanded={open}
@@ -159,14 +159,22 @@ export function MoreMenu({ current, sameUnit, variant }: { current: string; same
         setOpen((o) => !o);
       }}
     >
-      <span className={sheet ? "tab-icon" : "nav-icon"} aria-hidden="true"><Ellipsis /></span>
-      <span className={sheet ? "tab-label" : "nav-label"}>More</span>
+      {sheet ? (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+          <circle cx="6" cy="12" r="1.15" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none" />
+          <circle cx="18" cy="12" r="1.15" fill="currentColor" stroke="none" />
+        </svg>
+      ) : (
+        <span className="nav-icon" aria-hidden="true"><Ellipsis /></span>
+      )}
+      <span className={sheet ? undefined : "nav-label"}>More</span>
     </button>
   );
 
   if (sheet) {
     return (
-      <div className="tab-more">
+      <div>
         {trigger}
         {open && (
           <>
