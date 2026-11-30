@@ -6,6 +6,8 @@ import { subtreeCond } from "@/lib/admin-scope";
 import { moderateAction } from "@/app/actions/community";
 import { reviewPhotoAction } from "@/app/actions/content";
 import { timeAgo } from "@/lib/format";
+import { ShieldAlert } from "lucide-react";
+import { PageHeading } from "@/components/ui/PageHeading";
 
 function Flags({ flags }: { flags: string[] }) {
   return <span className="flex flex-wrap gap-1">{flags.map((f) => <span key={f} className={f === "wellbeing" ? "chip bg-red-100 text-red-900" : "chip-warn"}>{f}</span>)}</span>;
@@ -24,7 +26,7 @@ export default async function Moderation() {
   return (
     <div className="space-y-10">
       <div>
-        <h1 className="section-title">Moderation</h1>
+        <PageHeading icon={<ShieldAlert />}>Moderation</PageHeading>
         <p className="mt-1 text-sm muted">Items from under-18s, anything flagged by keywords or AI, and anything reported three times wait here. A wellbeing flag also alerts the unit&apos;s linked chaplain and matron: please follow up kindly, in person where possible.</p>
       </div>
       <section>

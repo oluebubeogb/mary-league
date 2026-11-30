@@ -16,6 +16,8 @@ import { sendTestEmailAction } from "@/app/actions/email";
 import { mailFrom, smtpConfigured, transportLabel } from "@/lib/mail";
 import { db, schema } from "@/db";
 import { desc } from "drizzle-orm";
+import { Settings } from "lucide-react";
+import { PageHeading } from "@/components/ui/PageHeading";
 
 export default async function SettingsPage() {
   const v = await requireAdminViewer("/admin/settings"); if (!v) return null;
@@ -29,7 +31,7 @@ export default async function SettingsPage() {
   const outbox = isEnvSuperAdmin(v) ? await db.select({ id: schema.emailOutbox.id, to: schema.emailOutbox.to, kind: schema.emailOutbox.kind, subject: schema.emailOutbox.subject, status: schema.emailOutbox.status, error: schema.emailOutbox.error, createdAt: schema.emailOutbox.createdAt }).from(schema.emailOutbox).orderBy(desc(schema.emailOutbox.createdAt)).limit(8) : [];
   return (
     <div className="max-w-3xl min-w-0 space-y-8">
-      <h1 className="section-title">Site settings</h1>
+      <PageHeading icon={<Settings />}>Site settings</PageHeading>
       <section className="card p-5">
         <h2 className="font-serif text-xl font-semibold">Name, home page and default image</h2>
         <ActionForm action={saveSettingsAction} className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">

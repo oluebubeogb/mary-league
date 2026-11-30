@@ -9,7 +9,8 @@ import { Empty } from "./Shell";
 import { ActionForm } from "@/components/ActionForm";
 import { submitPrayerAction, prayedAction, reportAction } from "@/app/actions/community";
 import { PrayerDraft } from "./PrayerDraft";
-import { Eye as LiEye, UserRound as LiUserRound } from "lucide-react";
+import { Eye as LiEye, UserRound as LiUserRound, HandHeart } from "lucide-react";
+import { PageHeading } from "@/components/ui/PageHeading";
 
 export async function PrayersView({ ctx }: { ctx: Ctx }) {
   const { unit, viewer, settings } = ctx;
@@ -22,7 +23,7 @@ export async function PrayersView({ ctx }: { ctx: Ctx }) {
   return (
     <div className="container-page grid gap-8 py-8 lg:grid-cols-[1fr_380px]">
       <div>
-        <h1 className="section-title">Prayer requests</h1>
+        <PageHeading icon={<HandHeart />}>Prayer requests</PageHeading>
         <p className="mt-1 muted">Carry one another&apos;s burdens in prayer. Tap &ldquo;I prayed&rdquo; when you have prayed for an intention. Requests stay for 30 days.</p>
         {!canSee ? (
           <div className="mt-6"><Empty>Prayer requests are visible to members. <Link href="/login">Sign in</Link> or <Link href="/signup">join</Link>.</Empty></div>

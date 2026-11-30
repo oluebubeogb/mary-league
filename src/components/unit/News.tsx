@@ -14,7 +14,8 @@ import { MarkdownField, ImageField } from "@/components/fields";
 import { savePostAction, deletePostAction } from "@/app/actions/content";
 
 import type { Post } from "@/db/schema";
-import { Heading as LiHeading, LayoutList as LiLayoutList, Sparkles as LiSparkles } from "lucide-react";
+import { Heading as LiHeading, LayoutList as LiLayoutList, Sparkles as LiSparkles, Newspaper } from "lucide-react";
+import { PageHeading } from "@/components/ui/PageHeading";
 
 export async function NewsList({ ctx }: { ctx: Ctx }) {
   const { unit, url, canManage, below } = ctx;
@@ -23,7 +24,7 @@ export async function NewsList({ ctx }: { ctx: Ctx }) {
   return (
     <div className="container-page py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="section-title">News and announcements</h1>
+        <PageHeading icon={<Newspaper />}>News and announcements</PageHeading>
         <div className="flex gap-2">
           {canManage && <Link href={`${sectionUrl(url, "news")}/new`} className="btn-primary btn-sm">+ New post</Link>}
         </div>

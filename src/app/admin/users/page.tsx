@@ -6,7 +6,7 @@ import { setUserStatusAction } from "@/app/actions/admin";
 import { fmtDate } from "@/lib/format";
 import { ageGroup } from "@/lib/permissions";
 import { UsersRound, Search, Mail, Phone } from "lucide-react";
-import { IconTitle } from "@/components/ui/Label";
+import { PageHeading } from "@/components/ui/PageHeading";
 import { UserAvatar } from "@/components/ui/Avatar";
 
 export default async function Users({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
@@ -16,7 +16,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
   const rows = await db.select().from(schema.users).where(q ? or(ilike(schema.users.username, `%${q}%`), ilike(schema.users.displayName, `%${q}%`), ilike(schema.users.email, `%${q}%`), ilike(schema.users.phone, `%${q}%`)) : undefined).orderBy(desc(schema.users.createdAt)).limit(200);
   return (
     <div>
-      <IconTitle as="h1" icon={<UsersRound />} className="section-title">Accounts</IconTitle>
+      <PageHeading icon={<UsersRound />}>Accounts</PageHeading>
       <form className="mt-3 flex min-w-0 flex-wrap gap-2"><input name="q" defaultValue={q} placeholder="Search username, name, email or phone" className="input min-w-0 max-w-sm flex-1" aria-label="Search" /><button className="btn-soft"><Search className="h-4 w-4" aria-hidden="true" />Search</button></form>
       <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm">
         <thead><tr className="border-b border-sky"><th className="py-2">Name</th><th>Username</th><th>Sign-in</th><th>Age group</th><th>Status</th><th>Joined</th><th /></tr></thead>

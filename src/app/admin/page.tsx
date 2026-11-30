@@ -13,6 +13,7 @@ import { recordBackupAction } from "@/app/actions/admin";
 import { storageDriver } from "@/lib/storage";
 import { UserRoundCheck, MessageCircleWarning, HandHeart, Images, Mic, LayoutDashboard, Church, Cpu, Eye, Wrench } from "lucide-react";
 import { IconTitle } from "@/components/ui/Label";
+import { PageHeading } from "@/components/ui/PageHeading";
 import { UnitAvatar } from "@/components/ui/Avatar";
 
 export default async function AdminHome() {
@@ -38,7 +39,7 @@ export default async function AdminHome() {
   ];
   return (
     <div className="space-y-8">
-      <IconTitle as="h1" icon={<LayoutDashboard />} className="section-title fade-up">Admin dashboard</IconTitle>
+      <PageHeading icon={<LayoutDashboard />} className="fade-up">Admin dashboard</PageHeading>
       {envSuper && (backupAge === null || backupAge > 8) && (
         <div role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-4">
           <p className="font-semibold text-amber-900">{backupAge === null ? "No backup recorded yet." : `Last backup was ${backupAge} days ago.`} Please follow the manual backup runbook (README → Backups).</p>

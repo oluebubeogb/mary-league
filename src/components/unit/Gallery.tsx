@@ -12,7 +12,8 @@ import { ActionForm } from "@/components/ActionForm";
 import { EditPanel } from "@/components/Edit";
 import { saveAlbumAction, deleteAlbumAction, updatePhotoAction, reviewPhotoAction } from "@/app/actions/content";
 import { canContribute } from "@/lib/permissions";
-import { AlignLeft as LiAlignLeft, Heading as LiHeading } from "lucide-react";
+import { AlignLeft as LiAlignLeft, Heading as LiHeading, Images } from "lucide-react";
+import { PageHeading } from "@/components/ui/PageHeading";
 
 export async function GalleryList({ ctx }: { ctx: Ctx }) {
   const { unit, canManage, below } = ctx;
@@ -21,7 +22,7 @@ export async function GalleryList({ ctx }: { ctx: Ctx }) {
   return (
     <div className="container-page py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="section-title">Gallery</h1>
+        <PageHeading icon={<Images />}>Gallery</PageHeading>
       </div>
       {canManage && (
         <EditPanel label="New album" className="mt-4">

@@ -4,6 +4,8 @@ import { desc } from "drizzle-orm";
 import { monthSpend, aiConfigured } from "@/lib/ai";
 import { getSettings } from "@/lib/settings";
 import { fmtDateTime } from "@/lib/format";
+import { Bot } from "lucide-react";
+import { PageHeading } from "@/components/ui/PageHeading";
 
 export default async function AiPage() {
   const v = await requireEnvSuperPage("/admin/ai"); if (!v) return null;
@@ -11,7 +13,7 @@ export default async function AiPage() {
   const pct = s.aiMonthlyBudgetUsd ? Math.min(100, Math.round((spend / s.aiMonthlyBudgetUsd) * 100)) : 0;
   return (
     <div className="space-y-6">
-      <h1 className="section-title">AI usage</h1>
+      <PageHeading icon={<Bot />}>AI usage</PageHeading>
       <div className="card p-5">
         <p>{aiConfigured() ? "Replicate connected." : "No REPLICATE_API_TOKEN set."} This month: <strong>${spend.toFixed(2)}</strong> of ${s.aiMonthlyBudgetUsd} ({pct}%). Admins are warned at 80%; AI pauses at 100%.</p>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-powder"><div className={`h-full ${pct >= 80 ? "bg-gold" : "bg-marian"}`} style={{ width: `${pct}%` }} /></div>

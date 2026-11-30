@@ -179,7 +179,7 @@ export function RosaryPlayer({ initial, languages, unit, recordHref }: {
         <div className={`p-5 sm:p-8 ${dx ? "" : "transition-transform duration-300"}`} style={{ transform: dx ? `translateX(${dx}px) rotate(${dx / 60}deg)` : undefined, opacity: dx ? Math.max(0.4, 1 - Math.abs(dx) / 500) : undefined }}>
           <div key={`${set}-${i}`} className={dir === "next" ? "slide-in-right" : "slide-in-left"}>
             <p className="text-xs font-bold uppercase tracking-wider text-marian">{step.label}</p>
-            <h1 className="mt-1 text-2xl font-semibold sm:text-3xl">{t?.title}</h1>
+            <h2 className="mt-1 text-2xl font-semibold sm:text-3xl">{t?.title}</h2>
             {t?.isDraft && <p className="mt-1"><span className="chip-warn" title={t.source ?? ""}>Draft translation</span></p>}
             <p className="mt-4 whitespace-pre-line font-serif text-navy" style={{ fontSize: size, lineHeight: 1.55 }}>{t?.text}</p>
             {step.kind === "mystery" && t?.meditation && <p className="mt-4 rounded-xl bg-mist p-3 italic">{t.meditation}</p>}

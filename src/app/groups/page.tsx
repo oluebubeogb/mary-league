@@ -9,6 +9,7 @@ import { canManageUnit } from "@/lib/permissions";
 import { excerpt } from "@/lib/markdown";
 import { shortStamp } from "@/lib/chat-time";
 import { GroupAvatar } from "@/components/groups/GroupAvatar";
+import { PageHeading } from "@/components/ui/PageHeading";
 import { AutoRefresh } from "@/components/groups/AutoRefresh";
 import { JoinButton } from "@/components/groups/JoinButton";
 
@@ -50,10 +51,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
     <div className="container-page max-w-3xl py-6 sm:py-10">
       <AutoRefresh ms={tab === "mine" ? 15000 : 60000} />
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="fade-up flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-marian"><MessagesSquare className="h-4 w-4" aria-hidden="true" />Sisters in conversation</p>
-          <h1 className="fade-up section-title mt-1" style={{ animationDelay: "60ms" }}>Groups</h1>
-        </div>
+        <PageHeading icon={<MessagesSquare />} className="fade-up">Groups</PageHeading>
         {canCreate && <Link href="/groups/new" className="btn-primary btn-sm fade-up mt-2 shrink-0" data-testid="new-group"><Plus className="h-4 w-4" aria-hidden="true" />New group</Link>}
       </div>
 

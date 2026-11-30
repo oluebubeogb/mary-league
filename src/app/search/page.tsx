@@ -4,6 +4,7 @@ import { getViewer } from "@/lib/auth";
 import { search, TYPE_LABEL, SEARCH_TYPES, type SearchType } from "@/lib/search";
 import { aiEnabledFor } from "@/lib/search-ai";
 import { AiAnswer } from "@/components/search/AiAnswer";
+import { PageHeading } from "@/components/ui/PageHeading";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const types = r?.types ?? [];
   return (
     <div className="container-page max-w-3xl py-8">
-      <h1 className="section-title">Search</h1>
+      <PageHeading icon={<SearchIcon />}>Search</PageHeading>
       <form action="/search" className="mt-3 flex gap-2" role="search">
         {type !== "all" && <input type="hidden" name="type" value={type} />}
         <label htmlFor="sq" className="sr-only">Search</label>

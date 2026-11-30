@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { LayoutDashboard, UserRoundCheck, ShieldAlert, Flower2, ScrollText, UsersRound, Sparkles, Bot, Settings, Lock, House, UserRound, DatabaseZap } from "lucide-react";
+import { Lock, House, UserRound } from "lucide-react";
 import { requireAdminViewer } from "@/lib/admin-page";
 import { isEnvSuperAdmin } from "@/lib/auth";
+import { AdminNav, type AdminLink } from "@/components/admin/AdminNav";
 
 export const metadata = { title: "Admin" };
 
@@ -22,22 +23,25 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       </div>
     );
   }
-  const links: [string, string, React.ReactNode][] = [
-    ["/admin", "Dashboard", <LayoutDashboard key="i" />], ["/admin/approvals", "Approvals", <UserRoundCheck key="i" />], ["/admin/moderation", "Moderation", <ShieldAlert key="i" />],
-    ["/admin/rosary", "Rosary", <Flower2 key="i" />], ["/admin/audit", "Audit log", <ScrollText key="i" />],
+  const links: AdminLink[] = [
+    { href: "/admin", label: "Dashboard", icon: "dashboard" },
+    { href: "/admin/approvals", label: "Approvals", icon: "approvals" },
+    { href: "/admin/moderation", label: "Moderation", icon: "moderation" },
+    { href: "/admin/rosary", label: "Rosary", icon: "rosary" },
+    { href: "/admin/audit", label: "Audit log", icon: "audit" },
   ];
   if (v.isSuperAdmin) {
-    links.push(["/admin/users", "Users", <UsersRound key="i" />], ["/admin/interests", "Interests", <Sparkles key="i" />]);
-    if (isEnvSuperAdmin(v)) links.push(["/admin/ai", "AI", <Bot key="i" />]);
-    links.push(["/admin/settings", "Settings", <Settings key="i" />]);
-    if (isEnvSuperAdmin(v)) links.push(["/admin/seed", "Demo content", <DatabaseZap key="i" />]);
+    links.push({ href: "/admin/users", label: "Users", icon: "users" }, { href: "/admin/interests", label: "Interests", icon: "interests" });
+    if (isEnvSuperAdmin(v)) links.push({ href: "/admin/ai", label: "AI", icon: "ai" });
+    links.push({ href: "/admin/settings", label: "Settings", icon: "settings" });
+    if (isEnvSuperAdmin(v)) links.push({ href: "/admin/seed", label: "Demo content", icon: "seed" });
   } else if (isEnvSuperAdmin(v)) {
-    links.push(["/admin/ai", "AI", <Bot key="i" />], ["/admin/seed", "Demo content", <DatabaseZap key="i" />]);
+    links.push({ href: "/admin/ai", label: "AI", icon: "ai" }, { href: "/admin/seed", label: "Demo content", icon: "seed" });
   }
   return (
     <div className="container-page min-w-0 py-6">
-      <nav aria-label="Admin" className="no-scrollbar fade-up flex min-w-0 gap-1 overflow-x-auto rounded-2xl bg-mist p-1.5">
-        {links.map(([h, l, icon]) => <Link key={h} href={h} className="admin-tab"><span aria-hidden="true">{icon}</span>{l}</Link>)}
+      <nav aria-label="Admin" className="fade-up min-w-0">
+        <AdminNav links={links} />
       </nav>
       <div className="mt-6 min-w-0">{children}</div>
     </div>

@@ -7,6 +7,8 @@ import { resolveApprover, routingLabel } from "@/lib/approval";
 import { chainFor } from "@/lib/memberships";
 import { timeAgo } from "@/lib/format";
 import { isMinor } from "@/lib/permissions";
+import { UserRoundCheck } from "lucide-react";
+import { PageHeading } from "@/components/ui/PageHeading";
 
 export default async function Approvals() {
   const v = await requireAdminViewer("/admin/approvals"); if (!v) return null;
@@ -21,7 +23,7 @@ export default async function Approvals() {
   enriched.sort((a, b) => Number(b.mine) - Number(a.mine));
   return (
     <div>
-      <h1 className="section-title">Membership approvals</h1>
+      <PageHeading icon={<UserRoundCheck />}>Membership approvals</PageHeading>
       <p className="mt-1 text-sm muted">Requests go to the parish admins first. If a parish has no admin, or nobody acts in 7 days, they move up a level. You can approve anything in your area at any time.</p>
       {enriched.length ? (
         <ul className="mt-6 space-y-3">

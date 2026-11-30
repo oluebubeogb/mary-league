@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { interestsList } from "@/lib/content";
 import { InterestPhoto } from "@/components/InterestPhoto";
-import { ArrowRight, Flower2 } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
+import { PageHeading } from "@/components/ui/PageHeading";
 
 export const metadata = { title: "Interests" };
 
@@ -9,8 +10,7 @@ export default async function Interests() {
   const list = await interestsList();
   return (
     <div className="container-page py-10">
-      <p className="fade-up flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-marian"><Flower2 className="h-4 w-4" aria-hidden="true" />Rooted in prayer, growing together</p>
-      <h1 className="fade-up section-title mt-2" style={{ animationDelay: "60ms" }}>Interests</h1>
+      <PageHeading icon={<Sparkles />} className="fade-up">Interests</PageHeading>
       <p className="fade-up mt-2 max-w-2xl text-lg text-navy/75" style={{ animationDelay: "120ms" }}>
         Prayer is the heart of the Mary League. From that heart we grow together in faith, skills, care and leadership, in every parish and diocese.
       </p>

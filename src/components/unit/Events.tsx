@@ -13,7 +13,8 @@ import { ActionForm } from "@/components/ActionForm";
 import { MarkdownField } from "@/components/fields";
 import { saveEventAction, deleteEventAction } from "@/app/actions/content";
 import type { Event } from "@/db/schema";
-import { CalendarCheck as LiCalendarCheck, CalendarClock as LiCalendarClock, Heading as LiHeading, MapPin as LiMapPin, Sparkles as LiSparkles } from "lucide-react";
+import { CalendarCheck as LiCalendarCheck, CalendarClock as LiCalendarClock, Heading as LiHeading, MapPin as LiMapPin, Sparkles as LiSparkles, CalendarHeart } from "lucide-react";
+import { PageHeading } from "@/components/ui/PageHeading";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -46,7 +47,7 @@ export async function EventsView({ ctx }: { ctx: Ctx }) {
   return (
     <div className="container-page py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="section-title">Events</h1>
+        <PageHeading icon={<CalendarHeart />}>Events</PageHeading>
         <div className="flex flex-wrap gap-2">
           <Link href={q({ view: view === "list" ? "month" : "list" })} className="btn-soft btn-sm">{view === "list" ? "Month view" : "List view"}</Link>
           <a href={`/api/feed/${unit.id}/calendar.ics`} className="btn-ghost btn-sm">Subscribe (iCal)</a>

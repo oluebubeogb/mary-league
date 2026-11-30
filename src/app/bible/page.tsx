@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BookOpen, Bookmark, CalendarDays, Search, ArrowRight } from "lucide-react";
-import { BOOKS, type BookDef } from "@/lib/bible/books";
+import { PageHeading } from "@/components/ui/PageHeading";
+import { BibleCategories } from "@/components/bible/BibleCategories";
 import { liturgicalDay, lagosToday, prettyDate } from "@/lib/liturgy/calendar";
 import { readingsFor } from "@/lib/liturgy/readings";
 import { litColor } from "@/lib/liturgy/colors";
@@ -10,11 +11,6 @@ import { defaultTranslation } from "@/lib/bible/server";
 export const metadata = { title: "Bible" };
 export const dynamic = "force-dynamic";
 
-const SECTIONS: { title: string; testament: "OT" | "NT"; sections: BookDef["section"][] }[] = [
-  { title: "Old Testament", testament: "OT", sections: ["Pentateuch", "Historical", "Wisdom", "Prophets"] },
-  { title: "New Testament", testament: "NT", sections: ["Gospels", "Acts", "Letters", "Revelation"] },
-];
-const SECTION_NAME: Record<string, string> = { Pentateuch: "The Pentateuch", Historical: "Historical books", Wisdom: "Wisdom books", Prophets: "Prophets", Gospels: "Gospels", Acts: "Acts of the Apostles", Letters: "Letters", Revelation: "Revelation" };
 
 export default async function BiblePage() {
   const today = lagosToday();
@@ -23,8 +19,7 @@ export default async function BiblePage() {
   const c = litColor(day.color);
   return (
     <div className="container-page py-8">
-      <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-marian"><BookOpen className="h-4 w-4" aria-hidden="true" />Holy Scripture</p>
-      <h1 className="section-title mt-2">The Bible</h1>
+      <PageHeading icon={<BookOpen />}>The Bible</PageHeading>
 
       <div className="mt-6 grid gap-4 md:grid-cols-[1.3fr_1fr]">
         <Link href="/readings" className="card card-lift block overflow-hidden no-underline" data-testid="today-card">
@@ -53,30 +48,7 @@ export default async function BiblePage() {
         </div>
       </div>
 
-      {SECTIONS.map((t) => (
-        <section key={t.title} className="mt-10" aria-labelledby={`h-${t.testament}`}>
-          <h2 id={`h-${t.testament}`} className="text-2xl font-semibold">{t.title} <span className="muted text-base font-normal">({BOOKS.filter((b) => b.testament === t.testament).length} books)</span></h2>
-          {t.sections.map((s) => {
-            const books = BOOKS.filter((b) => b.testament === t.testament && b.section === s);
-            return (
-              <div key={s} className="mt-4">
-                <h3 className="mb-2 text-sm font-bold uppercase tracking-wider text-navy/60">{SECTION_NAME[s]}</h3>
-                <ul className="book-grid" data-testid="book-grid">
-                  {books.map((b) => (
-                    <li key={b.code}>
-                      <Link href={`/bible/${b.slug}`} className="book-tile">
-                        <span className="font-semibold">{b.name}</span>
-                        {b.douay !== b.name && <small>Douay: {b.douay}</small>}
-                        {b.deutero && <small className="text-marian!">{b.deutero === "book" ? "Deuterocanonical" : "With Greek additions"}</small>}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-        </section>
-      ))}
+      <BibleCategories />
       {tr && <p className="muted mt-10 text-sm">Text: {tr.name}. {tr.license}. Source: <a href={tr.sourceUrl ?? undefined} rel="noopener" target="_blank">{tr.source}</a>. Verse numbers follow modern Catholic Bibles; hover a verse to see its Douay number. See <Link href="/credits">credits</Link>.</p>}
     </div>
   );

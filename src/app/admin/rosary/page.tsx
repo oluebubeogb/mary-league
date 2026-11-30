@@ -15,6 +15,7 @@ import { fmtDate } from "@/lib/format";
 import { aiAvailable } from "@/lib/ai";
 import Link from "next/link";
 import { Heading as LiHeading, AlignLeft as LiAlignLeft, Flower2 as LiFlower2, BookOpen as LiBookOpen, Globe, Mic, MapPin, Eye, EyeOff } from "lucide-react";
+import { PageHeading } from "@/components/ui/PageHeading";
 
 export default async function RosaryAdmin({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
   const v = await requireAdminViewer("/admin/rosary"); if (!v) return null;
@@ -37,7 +38,7 @@ export default async function RosaryAdmin({ searchParams }: { searchParams: Prom
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="section-title">Rosary texts and audio</h1>
+        <PageHeading icon={<LiFlower2 />}>Rosary texts and audio</PageHeading>
         <p className="mt-1 text-sm muted">{can ? "Every save creates a new version; nothing is lost. Mark a text as reviewed once a fluent speaker or priest has checked it." : "National admins edit the prayers and languages. You review recordings made for your units and the units below them."}</p>
       </div>
       {can && (

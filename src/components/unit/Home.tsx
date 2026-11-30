@@ -17,8 +17,9 @@ import { saveUnitDetailsAction, savePageAction } from "@/app/actions/units";
 import { ChildFilter } from "./ChildFilter";
 import { UnitAvatar } from "@/components/ui/Avatar";
 import { IconLabel, IconTitle } from "@/components/ui/Label";
+import { PageHeading } from "@/components/ui/PageHeading";
 import { AvatarField } from "@/components/fields";
-import { Church, Newspaper, Images, CalendarHeart, Heart, Sparkles, Quote, ArrowRight, Plus, Megaphone } from "lucide-react";
+import { Church, Newspaper, Images, CalendarHeart, Heart, Sparkles, Quote, ArrowRight, Plus, Megaphone, Info, ScrollText, Shield } from "lucide-react";
 import { Cross } from "@/components/icons/Cross";
 import { Heading as LiHeading } from "lucide-react";
 
@@ -174,7 +175,7 @@ export async function PageView({ ctx, kind }: { ctx: Ctx; kind: "about" | "histo
           {tabs.map((k) => <Link key={k} href={sectionUrl(url, k)} aria-current={k === kind ? "page" : undefined} className={`rounded-full px-4 py-1.5 text-sm font-bold no-underline ${k === kind ? "bg-powder text-navy" : "text-navy/70 hover:bg-mist"}`}>{k === "about" ? "About" : k === "history" ? "History" : "Patron saint"}</Link>)}
         </nav>
       )}
-      <h1 className="text-3xl font-semibold sm:text-4xl">{page?.title ?? defaults[kind]}</h1>
+      <PageHeading icon={kind === "history" ? <ScrollText /> : kind === "patron" ? <Sparkles /> : kind === "privacy" ? <Shield /> : <Info />}>{page?.title ?? defaults[kind]}</PageHeading>
       {page?.image && <img src={mediaUrl(page.image)!} alt="" className="mt-6 w-full rounded-2xl" />}
       {page?.body ? <div className="prose-mlg mt-4" dangerouslySetInnerHTML={{ __html: renderMarkdown(page.body) }} /> : <div className="mt-4"><Empty>This page hasn&apos;t been written yet.</Empty></div>}
       {page && <p className="mt-6 text-xs muted">Last updated {fmtDate(page.updatedAt)}</p>}

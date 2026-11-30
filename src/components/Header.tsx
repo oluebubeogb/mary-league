@@ -19,7 +19,7 @@ export interface HeaderViewer { name: string; username: string; avatar: string |
 
 /**
  * Line 1: logo and name, the unit filter, then Bible, Groups, Search and the avatar menu.
- * Line 2 (tablet and desktop): Home, Rosary, News, Events and More, following the unit in view. Manage is its own line-2 item, and is also in the avatar menu, for admins of the unit in view. On phones, line 2 is hidden and the tab bar is used instead.
+ * Line 2 (tablet and desktop): Home, Rosary, News, Events, Gallery, Prayers, Interests and About, following the unit in view. Manage is its own line-2 item, and is also in the avatar menu, for admins of the unit in view. When the row overflows, edge chevrons scroll it. On phones, line 2 is hidden and the tab bar is used instead.
  */
 export function Header({ siteName, viewer, unread, groupUnread = 0 }: { siteName: string; viewer: HeaderViewer | null; unread: number; groupUnread?: number }) {
   return (

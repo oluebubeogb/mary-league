@@ -3,7 +3,8 @@ import { requireEnvSuperPage } from "@/lib/admin-page";
 import { demoSeedStatus } from "@/lib/seed-demo";
 import { SEED_PASSWORD } from "@/seed/demo-data";
 import { SeedControls } from "./SeedControls";
-import { CircleCheck, CircleDashed, CircleDot } from "lucide-react";
+import { CircleCheck, CircleDashed, CircleDot, DatabaseZap } from "lucide-react";
+import { PageHeading } from "@/components/ui/PageHeading";
 
 export const metadata = { title: "Demo content · Admin" };
 
@@ -20,7 +21,7 @@ export default async function SeedPage() {
   return (
     <div className="max-w-4xl space-y-6">
       <div>
-        <h1 className="section-title">Demo content</h1>
+        <PageHeading icon={<DatabaseZap />}>Demo content</PageHeading>
         <p className="mt-1 muted">Fill the site with realistic sample content so you can see how it looks and try the admin tools. Only you, as an env super-admin, can see this page.</p>
       </div>
 

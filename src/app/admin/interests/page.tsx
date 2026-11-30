@@ -4,7 +4,8 @@ import Link from "next/link";
 import { interestsList } from "@/lib/content";
 import { toggleInterestAction, saveInterestAction } from "@/app/actions/admin";
 import { ActionForm } from "@/components/ActionForm";
-import { AlignLeft as LiAlignLeft, Tag as LiTag } from "lucide-react";
+import { AlignLeft as LiAlignLeft, Tag as LiTag, Sparkles } from "lucide-react";
+import { PageHeading } from "@/components/ui/PageHeading";
 import { InterestPhoto } from "@/components/InterestPhoto";
 import { ImageField } from "@/components/fields";
 
@@ -14,7 +15,7 @@ export default async function InterestsAdmin() {
   const list = await interestsList(true);
   return (
     <div className="max-w-2xl space-y-6">
-      <h1 className="section-title">Interests</h1>
+      <PageHeading icon={<Sparkles />}>Interests</PageHeading>
       <ul className="divide-y divide-sky/40">
         {list.map((i) => (
           <li key={i.id} className="flex min-w-0 items-center gap-3 py-3">
