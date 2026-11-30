@@ -17,9 +17,9 @@ export default async function InterestsAdmin() {
       <h1 className="section-title">Interests</h1>
       <ul className="divide-y divide-sky/40">
         {list.map((i) => (
-          <li key={i.id} className="flex items-center gap-3 py-3">
+          <li key={i.id} className="flex min-w-0 items-center gap-3 py-3">
             <InterestPhoto it={i} sizes="64px" className="h-12 w-16 shrink-0 rounded-xl object-cover ring-1 ring-sky/50" />
-            <Link href={`/interests/${i.slug}`} className="font-semibold">{i.name}</Link>
+            <Link href={`/interests/${i.slug}`} className="min-w-0 truncate font-semibold" title={i.name}>{i.name}</Link>
             <span className={i.enabled ? "chip bg-green-100 text-green-900" : "chip"}>{i.enabled ? "On" : "Off"}</span>
             <form action={toggleInterestAction} className="ml-auto"><input type="hidden" name="id" value={i.id} /><input type="hidden" name="enabled" value={i.enabled ? "0" : "1"} /><button className="btn-soft btn-sm">{i.enabled ? "Switch off" : "Switch on"}</button></form>
           </li>

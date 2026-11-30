@@ -50,8 +50,20 @@ export default async function AdminHome() {
       </ul>
       <section>
         <IconTitle icon={<Church />} className="text-xl">Units you run</IconTitle>
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-          {myUnits.map((u, i) => <li key={u.id} className="card card-lift flex items-center gap-3 p-4"><UnitAvatar unit={u} size={44} /><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{u.name}</span><span className="text-xs muted">{LEVEL_LABEL[u.level]}</span></span><span className="flex gap-1"><Link href={urls[i]} className="btn-ghost btn-sm"><Eye className="h-4 w-4" aria-hidden="true" />View</Link><Link href={`${urls[i] === "/" ? "" : urls[i]}/manage`} className="btn-soft btn-sm"><Wrench className="h-4 w-4" aria-hidden="true" />Manage</Link></span></li>)}
+        <ul className="mt-3 grid min-w-0 gap-2 sm:grid-cols-2">
+          {myUnits.map((u, i) => (
+            <li key={u.id} className="card card-lift flex min-w-0 items-start gap-3 p-4">
+              <UnitAvatar unit={u} size={44} />
+              <div className="min-w-0 flex-1">
+                <span className="block font-semibold break-words" title={u.name}>{u.name}</span>
+                <span className="text-xs muted">{LEVEL_LABEL[u.level]}</span>
+                <span className="mt-2 flex flex-wrap gap-1">
+                  <Link href={urls[i]} className="btn-ghost btn-sm"><Eye className="h-4 w-4" aria-hidden="true" />View</Link>
+                  <Link href={`${urls[i] === "/" ? "" : urls[i]}/manage`} className="btn-soft btn-sm"><Wrench className="h-4 w-4" aria-hidden="true" />Manage</Link>
+                </span>
+              </div>
+            </li>
+          ))}
           {v.isSuperAdmin && !myUnits.length && <li className="text-sm muted">Super-admin: you can act anywhere.</li>}
         </ul>
       </section>

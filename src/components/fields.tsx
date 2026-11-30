@@ -14,11 +14,11 @@ export function MarkdownField({ name, defaultValue = "", rows = 10, label = "Tex
 export function ImageField({ name, label = "Image", current, removeName }: { name: string; label?: string; current?: string | null; removeName?: string }) {
   const [src, setSrc] = useState<string | null>(current ?? null);
   return (
-    <div>
+    <div className="min-w-0">
       <span className="label icon-label"><span className="icon-chip" aria-hidden="true"><ImagePlus /></span>{label}</span>
-      <div className="flex items-center gap-3">
-        {src && <img src={src} alt="" className="fade-in h-16 w-16 rounded-xl object-cover shadow-sm" />}
-        <input type="file" name={name} accept="image/*" className="file-input text-sm" onChange={(e) => { const f = e.target.files?.[0]; if (f) setSrc(URL.createObjectURL(f)); }} />
+      <div className="flex min-w-0 items-center gap-3">
+        {src && <img src={src} alt="" className="fade-in h-16 w-16 shrink-0 rounded-xl object-cover shadow-sm" />}
+        <input type="file" name={name} accept="image/*" className="file-input min-w-0 flex-1 text-sm" onChange={(e) => { const f = e.target.files?.[0]; if (f) setSrc(URL.createObjectURL(f)); }} />
       </div>
       {removeName && current && <label className="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" name={removeName} /> Remove current image</label>}
       <p className="mt-1 text-xs muted">Location data is removed automatically. Only upload photos you have consent to share.</p>

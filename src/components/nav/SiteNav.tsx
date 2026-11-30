@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { House, Newspaper, CalendarHeart, Images, HandHeart, Sparkles, Info, Wrench } from "lucide-react";
+import { House, Newspaper, CalendarHeart, Images, HandHeart, Sparkles, Info } from "lucide-react";
 import { Cross } from "@/components/icons/Cross";
 import { sectionHref, splitUnitPath } from "@/lib/nav";
 import { useNav } from "./NavProvider";
@@ -17,7 +17,7 @@ const LONG_PRESS_MS = 450;
 
 /**
  * The one navigation line. Every item follows the unit in view: on Owerri Archdiocese,
- * Gallery opens Owerri's gallery. Manage appears where she is an admin (here or above).
+ * Gallery opens Owerri's gallery. (Manage lives in the avatar menu, for admins of the unit in view.)
  *
  * When the full labels don't fit (narrow phones), the line turns compact: icons only, the label
  * shows as a tooltip on hover, keyboard focus or long-press, and the page in view keeps its icon
@@ -31,7 +31,6 @@ export function SiteNav() {
   const sameUnit = split ? split.base === base || info.path === path : path === "/rosary";
   const items: { href: string; label: string; Icon: typeof House | typeof Cross; key: string }[] = ITEMS.map(([s, label, Icon]) => ({ href: sectionHref(base, s), label, Icon, key: s ?? "" }));
   items.push({ href: "/interests", label: "Interests", Icon: Sparkles, key: "interests" });
-  if (info.canManage && (info.base === base)) items.push({ href: sectionHref(base, "manage"), label: "Manage", Icon: Wrench, key: "manage" });
 
   const rowRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
@@ -77,7 +76,7 @@ export function SiteNav() {
           const on = key === current && (key === "interests" || sameUnit);
           return (
             <Link key={key} href={href} aria-current={on ? "page" : undefined} data-tip={label}
-              className={`nav-link shrink-0 text-sm ${on ? "nav-link-on" : ""} ${key === "manage" ? "nav-manage" : ""} ${tip === key ? "tip-on" : ""}`}
+              className={`nav-link shrink-0 text-sm ${on ? "nav-link-on" : ""} ${tip === key ? "tip-on" : ""}`}
               onPointerDown={(e) => startPress(key, e)} onPointerUp={endPress} onPointerLeave={endPress} onPointerCancel={endPress}
               onContextMenu={(e) => { if (compact) e.preventDefault(); }}
               onClickCapture={(e) => { if (pressed.current === key) { e.preventDefault(); e.stopPropagation(); pressed.current = null; } }}>

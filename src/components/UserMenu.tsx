@@ -2,10 +2,12 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Bell, LogOut, Settings, ShieldCheck, UserRound, Camera, Clock } from "lucide-react";
+import { Bell, LogOut, Settings, ShieldCheck, UserRound, Camera, Clock, Wrench } from "lucide-react";
 import { UserAvatar } from "./ui/Avatar";
 import { logoutAction } from "@/app/actions/auth";
 import type { HeaderViewer } from "./Header";
+import { useNav } from "./nav/NavProvider";
+import { sectionHref } from "@/lib/nav";
 
 /**
  * The avatar button in the header opens this menu. It never signs anyone out by itself:
@@ -17,6 +19,9 @@ export function UserMenu({ viewer, unread }: { viewer: HeaderViewer; unread: num
   const btn = useRef<HTMLButtonElement>(null);
   const menuId = useId();
   const path = usePathname();
+  const { base, info } = useNav();
+  const showManage = info.canManage && info.base === base;
+
 
   // Close the menu after navigating (adjust state during render instead of in an effect).
   const [lastPath, setLastPath] = useState(path);
@@ -63,6 +68,7 @@ export function UserMenu({ viewer, unread }: { viewer: HeaderViewer; unread: num
         <Link role="menuitem" tabIndex={open ? 0 : -1} href="/account#notifications" className={item}><Bell aria-hidden="true" />Notifications{unread > 0 && <span className="ml-auto rounded-full bg-gold/25 px-2 text-xs font-bold text-[#6b5512]">{unread}</span>}</Link>
         <Link role="menuitem" tabIndex={open ? 0 : -1} href="/account#profile" className={item}><Camera aria-hidden="true" />Profile picture</Link>
         <Link role="menuitem" tabIndex={open ? 0 : -1} href="/account#settings" className={item}><Settings aria-hidden="true" />Settings</Link>
+        {showManage && <Link role="menuitem" tabIndex={open ? 0 : -1} href={sectionHref(base, "manage")} className={item} data-testid="menu-manage"><Wrench aria-hidden="true" />Manage</Link>}
         {viewer.admin && <Link role="menuitem" tabIndex={open ? 0 : -1} href="/admin" className={item}><ShieldCheck aria-hidden="true" />Admin dashboard</Link>}
         <div className="my-1 h-px bg-sky/40" />
         <form action={logoutAction}>

@@ -19,10 +19,10 @@ export default async function Audit() {
     <div>
       <h1 className="section-title">Audit log</h1>
       <p className="mt-1 text-sm muted">Every admin action, newest first.</p>
-      <table className="mt-4 w-full text-left text-sm">
+      <div className="mt-4 min-w-0 overflow-x-auto"><table className="w-full min-w-[36rem] text-left text-sm">
         <thead><tr className="border-b border-sky"><th className="py-2">When (WAT)</th><th>Who</th><th>Action</th><th>Where</th></tr></thead>
         <tbody>{rows.map(({ a, actor, unit }) => <tr key={a.id} className="border-b border-sky/30"><td className="py-1.5 pr-2">{fmtDateTime(a.createdAt)}</td><td>@{actor ?? "system"}</td><td className="font-mono text-xs">{a.action}</td><td>{unit ?? ""}</td></tr>)}</tbody>
-      </table>
+      </table></div>
     </div>
   );
 }

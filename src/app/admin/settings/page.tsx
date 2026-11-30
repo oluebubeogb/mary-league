@@ -28,11 +28,11 @@ export default async function SettingsPage() {
   );
   const outbox = isEnvSuperAdmin(v) ? await db.select({ id: schema.emailOutbox.id, to: schema.emailOutbox.to, kind: schema.emailOutbox.kind, subject: schema.emailOutbox.subject, status: schema.emailOutbox.status, error: schema.emailOutbox.error, createdAt: schema.emailOutbox.createdAt }).from(schema.emailOutbox).orderBy(desc(schema.emailOutbox.createdAt)).limit(8) : [];
   return (
-    <div className="max-w-3xl space-y-8">
+    <div className="max-w-3xl min-w-0 space-y-8">
       <h1 className="section-title">Site settings</h1>
       <section className="card p-5">
         <h2 className="font-serif text-xl font-semibold">Name, home page and default image</h2>
-        <ActionForm action={saveSettingsAction} className="mt-3 grid gap-3 sm:grid-cols-2">
+        <ActionForm action={saveSettingsAction} className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
           {T("siteName", "Site name")}{T("shortName", "Short name")}
           {T("heroTitle", "Home heading")}{T("motto", "Motto")}
           {T("heroSubtitle", "Home welcome line", true)}{T("tagline", "Tagline (search engines)", true)}{T("footerText", "Footer text", true)}
@@ -53,7 +53,7 @@ export default async function SettingsPage() {
       <section className="card p-5">
         <h2 className="font-serif text-xl font-semibold">AI (Replicate)</h2>
         <p className="text-sm muted">{aiConfigured() ? "REPLICATE_API_TOKEN is set." : "No REPLICATE_API_TOKEN: AI features are off and the site works without them."} AI never publishes anything by itself.</p>
-        <ActionForm action={saveSettingsAction} className="mt-3 grid gap-3 sm:grid-cols-2">
+        <ActionForm action={saveSettingsAction} className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
           <input type="hidden" name="_ai" value="1" />
           <label className="flex items-center gap-2 sm:col-span-2"><input type="checkbox" name="aiEnabled" defaultChecked={s.aiEnabled} /> AI features on</label>
           <div><label className="label icon-label" htmlFor="ab"><span className="icon-chip" aria-hidden="true"><LiWallet /></span>Monthly budget (USD)</label><input id="ab" name="aiMonthlyBudgetUsd" type="number" step="1" min="0" defaultValue={s.aiMonthlyBudgetUsd} className="input" /></div>

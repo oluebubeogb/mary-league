@@ -35,11 +35,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     links.push(["/admin/ai", "AI", <Bot key="i" />], ["/admin/seed", "Demo content", <DatabaseZap key="i" />]);
   }
   return (
-    <div className="container-page py-6">
-      <nav aria-label="Admin" className="no-scrollbar fade-up flex gap-1 overflow-x-auto rounded-2xl bg-mist p-1.5">
+    <div className="container-page min-w-0 py-6">
+      <nav aria-label="Admin" className="no-scrollbar fade-up flex min-w-0 gap-1 overflow-x-auto rounded-2xl bg-mist p-1.5">
         {links.map(([h, l, icon]) => <Link key={h} href={h} className="admin-tab"><span aria-hidden="true">{icon}</span>{l}</Link>)}
       </nav>
-      <div className="mt-6">{children}</div>
+      <div className="mt-6 min-w-0">{children}</div>
     </div>
   );
 }

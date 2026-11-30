@@ -113,7 +113,11 @@ let albumTitle = `Parish picnic ${stamp}`;
   const c = await desk(); const page = await c.newPage();
   await login(page, "ada.mlg", "demo-password-123");
   await page.goto(`${BASE}${PARISH}`);
-  check("Manage shows in nav for higher admin", await page.locator("nav[aria-label=Main] a:has-text('Manage')").isVisible());
+  check("Manage is not on header line 2", await page.locator("nav[aria-label=Main] a:has-text('Manage')").count() === 0);
+  await page.locator("button[aria-haspopup=menu][aria-label^='Open your menu']").click();
+  await page.waitForSelector("[role=menu][data-open=true]");
+  check("Manage shows in the avatar menu for higher admin", await page.locator("[data-testid=menu-manage]").isVisible());
+  await page.keyboard.press("Escape");
   // Unit settings
   await page.click("summary:has-text(\"Edit this page's heading\")");
   await page.fill("input[name=tagline]", `Edited by the diocese ${stamp}`);

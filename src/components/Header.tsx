@@ -19,7 +19,7 @@ export interface HeaderViewer { name: string; username: string; avatar: string |
 
 /**
  * Line 1: logo and name, the unit filter, then Bible, Groups, Search and the avatar menu.
- * Line 2: the one navigation, following the unit in view (Rosary uses a crucifix).
+ * Line 2: the one navigation, following the unit in view. Manage is in the avatar menu.
  */
 export function Header({ siteName, viewer, unread, groupUnread = 0 }: { siteName: string; viewer: HeaderViewer | null; unread: number; groupUnread?: number }) {
   return (
